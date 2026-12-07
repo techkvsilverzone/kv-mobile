@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/auth/auth_session.dart';
+import '../../../../core/bill/bill.dart';
+import '../../../../core/bill/print_pdf.dart';
 import '../../../../core/ui/kv_ui.dart';
 import '../../../auth/application/address_controller.dart';
 import '../../application/installment_payer.dart';
@@ -10,7 +12,6 @@ import '../../data/savings_repository.dart';
 import '../savings_scheme_screen.dart' show canPayScheme;
 import '../widgets/scheme_widgets.dart';
 import 'passbook_view.dart';
-import 'print_boundary.dart';
 import 'scheme_details_view.dart';
 
 /// Ledger width for printing; the paper ledger is wider than a phone.
@@ -57,6 +58,7 @@ class _PassbookScreenState extends ConsumerState<PassbookScreen> {
     final async = ref.watch(passbookProvider(number));
     final scheme = async.valueOrNull;
     final user = ref.watch(currentUserProvider);
+    final config = ref.watch(invoiceConfigProvider).valueOrNull ?? const InvoiceConfig();
 
     final isOwner = scheme != null && user != null && scheme.owner.id == user.id;
     final isFlexible = scheme != null && ref.watch(isFlexibleTypeProvider(scheme.schemeType));
@@ -112,7 +114,12 @@ class _PassbookScreenState extends ConsumerState<PassbookScreen> {
               child: SizedBox(
                 width: _passbookWidth,
                 child: PassbookView(
-                    scheme: scheme, userName: customerName, userPhone: customerPhone, userAddress: addressLine),
+                    scheme: scheme,
+                    userName: customerName,
+                    userPhone: customerPhone,
+                    userAddress: addressLine,
+                    config: config,
+                    flexible: isFlexible),
               ),
             ),
           ),
@@ -127,7 +134,11 @@ class _PassbookScreenState extends ConsumerState<PassbookScreen> {
               },
               child: ListView(padding: const EdgeInsets.fromLTRB(Kv.pad, 16, Kv.pad, 32), children: [
                 SchemeDetailsView(
-                    scheme: scheme, userName: customerName, userPhone: customerPhone, flexible: isFlexible),
+                    scheme: scheme,
+                    userName: customerName,
+                    userPhone: customerPhone,
+                    flexible: isFlexible,
+                    config: config),
               ]),
             ),
           ),
@@ -140,12 +151,18 @@ class _PassbookScreenState extends ConsumerState<PassbookScreen> {
       appBar: AppBar(
         title: const Text('Passbook'),
         actions: [
-          if (scheme != null)
+          if (scheme != null) ...[
             IconButton(
               tooltip: 'Print passbook',
-              onPressed: () => printBoundary(context, _passbookKey, 'KV-Silver-Zone-Passbook-$number'),
+              onPressed: () => printBoundary(context, _passbookKey, 'passbook-$number'),
               icon: const Icon(Icons.print_outlined),
             ),
+            IconButton(
+              tooltip: 'Download passbook PDF',
+              onPressed: () => printBoundary(context, _passbookKey, 'passbook-$number', share: true),
+              icon: const Icon(Icons.download_rounded),
+            ),
+          ],
           const SizedBox(width: 4),
         ],
       ),

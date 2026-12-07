@@ -19,8 +19,8 @@ The authoritative design and implementation context lives in:
 
 **Parity requirement (2026-10-31):** the app must replicate every customer-facing feature and
 behaviour of `kv-ui` (admin excluded). The Phase 1 exclusions in the spec are lifted: savings
-scheme, gift vouchers, wishlist, reviews, returns, rate page, offers, info pages and guest browsing
-are now built. Port from the web page itself, not the spec. Don't copy web bugs that show customers
+scheme, gift vouchers, wishlist, reviews, rate page, offers, info pages and guest browsing
+are now built. Returns and gift wrap were withdrawn by the business (2026-12) and removed from the app. Port from the web page itself, not the spec. Don't copy web bugs that show customers
 wrong money (e.g. the web order page's hardcoded "GST 5%"); keep server figures. Push notifications
 are blocked on the backend (no push-token endpoint in `kv-api`).
 
@@ -162,9 +162,9 @@ The Phase 1 spec predates the code and gets some of this wrong. These were confi
   estimate against the server breakdown and flags a difference instead.
 - **`POST /orders` trusts a client-sent `status`.** Never send one; omit it and get `Pending`.
 - **`totalWithTax` omits the discount.** Display `grandTotal` (= `totalAmount`) as the amount
-  charged. Gift wrap is server-priced (flat ₹99 after GST, `GIFT_WRAP_FEE` in kv-api
-  pricing.service.ts): send `giftWrap`/`giftMessage` to create-order and verify; the breakdown and
-  orders carry `giftWrapFee`.
+  charged. Gift wrap is withdrawn: the server ignores `giftWrap` and returns `giftWrapFee` 0 (old
+  orders may still carry a fee, so bills show that row only when it is above 0). `POST /returns`
+  answers 410.
 - **Pincode check is real:** `GET /delivery/check?pincode=` validates against India Post and returns
   the zone's delivery fee; `verified: false` means the directory was unreachable.
 - **Notifications:** inbox at `GET /users/me/notifications` (+ `/:id/read`, `/read-all`); device

@@ -98,9 +98,12 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
             .where((p) => p.id != product.id)
             .take(10)
             .toList();
+    // As on the web: strike through only when above the price shown for this size, and
+    // compute % off against that shown price.
     final original = product.originalPrice ?? 0;
-    final percentOff = original > 0
-        ? ((original - product.price) / original * 100).round()
+    final showOriginal = original > pricing.preGstPrice;
+    final percentOff = showOriginal
+        ? ((original - pricing.preGstPrice) / original * 100).round()
         : 0;
     final width = MediaQuery.sizeOf(context).width;
 
@@ -254,7 +257,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                                   fontSize: 26,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: -0.4)),
-                          if (original > 0) ...[
+                          if (showOriginal) ...[
                             Text(formatInr(original),
                                 style: const TextStyle(
                                     fontSize: 16,
@@ -374,7 +377,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     const Divider(),
                     const _InfoTile(
                       icon: Icons.local_shipping_outlined,
-                      title: 'Shipping & returns',
+                      title: 'Shipping',
                       groups: [
                         (
                           'Shipping',
@@ -383,16 +386,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             'Delivery within 5-7 business days across India',
                             'All shipments are fully insured and tamper-proof sealed',
                             'Real-time tracking available after dispatch',
-                          ]
-                        ),
-                        (
-                          'Returns & exchange',
-                          [
-                            'Refunds for wrong/damaged/defective items — filed within 48 hrs, unboxing video required',
-                            'Change-of-mind requests: exchange or store credit only, no video needed',
-                            'Exchange available for size/design changes',
-                            'Refunds processed within 5-7 business days',
-                            'Buyback available at prevailing silver rates',
                           ]
                         ),
                       ],
@@ -408,6 +401,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             'All products are BIS Hallmarked for purity assurance',
                             'Certificate of authenticity included with every purchase',
                             'Weight verification guarantee',
+                            'Buyback available at prevailing silver rates',
                           ]
                         ),
                       ],
@@ -797,7 +791,6 @@ class _TrustRow extends StatelessWidget {
         for (final (icon, label) in const [
           (Icons.verified_outlined, 'BIS hallmarked'),
           (Icons.local_shipping_outlined, 'Insured shipping'),
-          (Icons.autorenew_rounded, '7-day returns'),
         ])
           Expanded(
             child: Column(children: [

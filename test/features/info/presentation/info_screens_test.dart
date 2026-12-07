@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kv_silver_mobile/features/info/presentation/about_screen.dart';
 import 'package:kv_silver_mobile/features/info/presentation/faq_screen.dart';
 import 'package:kv_silver_mobile/features/info/presentation/privacy_policy_screen.dart';
@@ -42,5 +43,33 @@ void main() {
     await tester.tap(question);
     await tester.pumpAndSettle();
     expect(find.textContaining('the bonus installment will be forfeited'), findsOneWidget);
+  });
+
+  testWidgets('About: collection entries open their shop category, custom work opens Contact', (tester) async {
+    tester.view.physicalSize = const Size(800, 4000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final router = GoRouter(routes: [
+      GoRoute(path: '/', builder: (_, __) => const AboutScreen()),
+      GoRoute(path: '/shop', builder: (_, s) => Text('shop ${s.uri.queryParameters['category']}')),
+      GoRoute(path: '/contact', builder: (_, __) => const Text('contact')),
+    ]);
+    await tester.pumpWidget(MaterialApp.router(routerConfig: router));
+
+    await tester.tap(find.text('Silver Coins'));
+    await tester.pumpAndSettle();
+    expect(find.text('shop Coins'), findsOneWidget);
+
+    router.go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('God Kavasam'));
+    await tester.pumpAndSettle();
+    expect(find.text('shop Puja Items'), findsOneWidget);
+
+    router.go('/');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Customized Silver Products'));
+    await tester.pumpAndSettle();
+    expect(find.text('contact'), findsOneWidget);
   });
 }

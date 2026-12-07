@@ -10,7 +10,6 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/phone_verification_screen.dart';
 import '../../features/auth/presentation/profile_screen.dart';
 import '../../features/account/account_screen.dart';
-import '../../features/returns/returns_screen.dart';
 import '../../app/shell.dart';
 import '../../app/splash_screen.dart';
 import '../../features/auth/presentation/signup_screen.dart';
@@ -43,8 +42,8 @@ import '../widgets/not_found_screen.dart';
 /// Sign-in screens: a signed-in user is sent on from these.
 const _authRoutes = {'/login', '/signup', '/forgot-password'};
 
-/// Pages that need a session (the web's `RequireAuth` set plus the app's own order,
-/// returns and phone-verification screens). The Account tab itself is open: guests
+/// Pages that need a session (the web's `RequireAuth` set plus the app's own order
+/// and phone-verification screens). The Account tab itself is open: guests
 /// see a sign-in card there.
 bool requiresAuth(String location) =>
     location == '/checkout' ||
@@ -52,7 +51,6 @@ bool requiresAuth(String location) =>
     location == '/dashboard' ||
     location == '/notifications' ||
     location == '/verify-phone' ||
-    location == '/returns' ||
     location.startsWith('/profile/') ||
     location.startsWith('/orders') ||
     location.startsWith('/order-confirmation') ||
@@ -190,7 +188,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         ],
       ),
       _page('/order-confirmation/:id', (s) => OrderConfirmationScreen(orderId: s.pathParameters['id']!)),
-      _page('/returns', (_) => const ReturnsScreen()),
       _page('/notifications', (_) => const NotificationsScreen()),
       _page('/wishlist', (_) => const WishlistScreen()),
       _page('/dashboard', (_) => const DashboardScreen()),

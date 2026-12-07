@@ -19,7 +19,8 @@ Every screen follows these rules. Shared code lives in `lib/core/theme/` and `li
 | `Kv.surface` | #FFFFFF | cards, sheets, app bars |
 | `Kv.line` | #E7E9EE | 1px borders, dividers |
 | `Kv.muted` | #6B7280 | secondary text |
-| `Kv.subtle` | #9AA1AC | tertiary text, placeholders |
+| `Kv.subtle` | #9AA1AC | tertiary text, icons |
+| `Kv.hint` | #B8BEC7 | text-field placeholders only (kept light so they never look typed) |
 | `Kv.success` | #15803D / soft #E8F5EC | in stock, paid, delivered |
 | `Kv.warning` | #B45309 / soft #FEF3E2 | pending, low stock |
 | `Kv.danger` | #DC2626 / soft #FDECEC | errors, cancelled, sale |

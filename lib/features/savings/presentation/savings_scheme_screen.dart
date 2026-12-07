@@ -205,12 +205,16 @@ class PlanCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = plan;
     final gold = p.metal == 'GOLD';
-    final from = p.monthlyAmounts.isEmpty ? 0.0 : p.monthlyAmounts.reduce((a, b) => a < b ? a : b);
+    final from = p.isFlexible
+        ? (p.minPaymentAmount ?? 0)
+        : p.monthlyAmounts.isEmpty
+            ? p.openAmountMin
+            : p.monthlyAmounts.reduce((a, b) => a < b ? a : b);
     final metal = p.metal == null ? 'Festival hamper' : (gold ? 'Gold' : 'Silver');
     final (String, PillTone, IconData)? highlight = p.bonusMonths > 0
         ? ('+${p.bonusMonths} month free', PillTone.gold, Icons.card_giftcard_rounded)
         : p.hamper != null
-            ? ('Diwali hamper', PillTone.gold, Icons.redeem_rounded)
+            ? ('Deepavali hamper', PillTone.gold, Icons.redeem_rounded)
             : p.isFlexible
                 ? ('Pay any time', PillTone.info, Icons.bolt_rounded)
                 : null;
@@ -229,7 +233,7 @@ class PlanCard extends StatelessWidget {
               Text.rich(TextSpan(children: [
                 const TextSpan(text: 'From '),
                 TextSpan(
-                    text: formatInr(p.isFlexible ? (p.minPaymentAmount ?? 0) : from),
+                    text: formatInr(from),
                     style: const TextStyle(fontWeight: FontWeight.w700, color: Kv.ink)),
                 TextSpan(text: p.isFlexible ? ' a payment' : '/mo'),
               ]), style: const TextStyle(fontSize: 13.5, color: Kv.muted)),
@@ -352,7 +356,7 @@ class _PassbookSearchState extends State<_PassbookSearch> {
             textCapitalization: TextCapitalization.characters,
             textInputAction: TextInputAction.search,
             decoration: const InputDecoration(
-                labelText: 'Passbook number', hintText: 'SLV-2526-0000112', prefixIcon: Icon(Icons.search)),
+                labelText: 'Passbook number', hintText: 'e.g. SLV-2526-0000112', prefixIcon: Icon(Icons.search)),
             onChanged: (_) => setState(() {}),
             onSubmitted: (_) => _go(),
           ),

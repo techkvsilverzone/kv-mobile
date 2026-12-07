@@ -26,17 +26,18 @@ import 'widgets/price_details.dart';
 const savedAddressKey = 'kv-silver-address';
 
 const _fields = [
-  ('firstName', 'First name', 'John', validateName),
-  ('lastName', 'Last name', 'Doe', validateLastName),
-  ('address', 'Address', '123 Main Street', validateStreetAddress),
-  ('city', 'City', 'Chennai', validateCity),
-  ('state', 'State', 'Tamil Nadu', validateState),
-  ('pincode', 'PIN code', '600001', validatePincode),
-  ('phone', 'Phone', '+91 98765 43210', validatePhone),
+  // Hints are marked as examples so they never read as a filled-in address.
+  ('firstName', 'First name', 'e.g. John', validateName),
+  ('lastName', 'Last name', 'e.g. Doe', validateLastName),
+  ('address', 'Address', 'House / flat, street, landmark', validateStreetAddress),
+  ('city', 'City', 'e.g. Chennai', validateCity),
+  ('state', 'State', 'e.g. Tamil Nadu', validateState),
+  ('pincode', 'PIN code', '6-digit PIN code', validatePincode),
+  ('phone', 'Phone', '10-digit mobile number', validatePhone),
 ];
 
 /// kv-ui pages/Payment.tsx as one native page: delivery address (a saved one,
-/// or the inline form when there are none), coupon, gift wrap, price estimate.
+/// or the inline form when there are none), coupon, price estimate.
 /// Unlike the web, the server's priced breakdown is shown for confirmation
 /// before Razorpay opens, and that is the amount charged.
 class CheckoutScreen extends ConsumerStatefulWidget {
@@ -86,11 +87,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       Future.microtask(() => mounted ? setState(() {}) : null);
     }, fireImmediately: true);
     Future.microtask(() => ref.read(addressListProvider.notifier).load());
-  }
-
-  GiftWrapChoice? _giftWrapChoice() {
-    final wrap = ref.read(giftWrapProvider);
-    return wrap.enabled ? GiftWrapChoice(wrap.message) : null;
   }
 
   @override
@@ -223,7 +219,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             items: items,
             address: address,
             couponCode: _appliedCode,
-            giftWrap: _giftWrapChoice(),
           );
       if (!mounted) return;
       _draft = draft;
@@ -340,14 +335,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             items: items,
             address: address,
             couponCode: _appliedCode,
-            giftWrap: _giftWrapChoice(),
           );
       if (!mounted) return;
 
       _persistAddress(address);
       showKvToast(context, 'Payment successful', message: 'Your order has been placed.');
       await ref.read(cartProvider.notifier).clear();
-      ref.read(giftWrapProvider.notifier).state = const GiftWrap();
       if (!mounted) return;
       context.pushReplacement('/orders/$orderId'); // the web navigates to order tracking
     } on PaymentVerificationException catch (e) {
@@ -452,7 +445,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final saved = savedAsync.valueOrNull ?? const <Address>[];
     final deliveryConfig = ref.watch(deliveryConfigProvider).valueOrNull ?? DeliveryConfig.fallback;
     final gstPercent = ref.watch(cartGstPercentProvider);
-    final wrap = ref.watch(giftWrapProvider);
 
     if (items.isEmpty) {
       return Scaffold(
@@ -478,7 +470,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       deliveryCharge:
           hasDestination ? deliveryConfig.chargeFor(city: _v('city'), state: _v('state')) : 0,
     ));
-    final estimate = summary.total + (wrap.enabled ? giftWrapFee : 0);
+    final estimate = summary.total;
     final showForm = saved.isEmpty || _editing;
     final selected = saved.where((a) => a.id == _selectedId).firstOrNull;
     final count = items.fold<int>(0, (n, e) => n + e.quantity);
@@ -597,7 +589,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             ),
           ),
           section(
-            'Offers & gifting',
+            'Offers',
             KvCard(
               padding: EdgeInsets.zero,
               child: Column(children: [
@@ -615,23 +607,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     title: const Text('Apply coupon'),
                     trailing: const Icon(Icons.chevron_right, color: Kv.subtle),
                   ),
-                const Divider(indent: 56),
-                SwitchListTile(
-                  value: wrap.enabled,
-                  onChanged: (v) =>
-                      ref.read(giftWrapProvider.notifier).state = GiftWrap(enabled: v, message: wrap.message),
-                  secondary: const Icon(Icons.redeem_rounded, color: Kv.gold),
-                  title: Text('Gift wrap · ${formatInr(giftWrapFee)}'),
-                  subtitle: Text(
-                    !wrap.enabled
-                        ? 'Signature gift box with ribbon'
-                        : wrap.message.trim().isEmpty
-                            ? 'No gift message'
-                            : '“${wrap.message.trim()}”',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
               ]),
             ),
           ),
@@ -646,7 +621,6 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                   hasDestination
                       ? PriceLine.amount('Delivery', summary.deliveryCharge)
                       : const PriceLine('Delivery', 'Add an address', muted: true),
-                  if (wrap.enabled) PriceLine.amount('Gift wrap', giftWrapFee),
                 ],
                 totalLabel: 'Total',
                 total: estimate,

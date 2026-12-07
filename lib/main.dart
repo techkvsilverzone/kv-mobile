@@ -5,6 +5,7 @@ import 'core/theme/app_theme.dart';
 import 'features/cart/application/cart_controller.dart';
 import 'features/notifications/notifications.dart';
 import 'features/notifications/push_service.dart';
+import 'features/rates/rates_update.dart';
 import 'features/store_config/store_config.dart';
 
 void main() {
@@ -19,9 +20,12 @@ class KvSilverMobileApp extends ConsumerStatefulWidget {
 }
 
 class _KvSilverMobileAppState extends ConsumerState<KvSilverMobileApp> {
-  // Pick up notifications that arrived while the app was in the background.
-  late final AppLifecycleListener _lifecycle =
-      AppLifecycleListener(onResume: () => ref.invalidate(notificationInboxProvider));
+  // Pick up notifications that arrived while the app was in the background, and today's
+  // rates/prices (the admin may have changed the rate since the lists were loaded).
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(onResume: () {
+    ref.invalidate(notificationInboxProvider);
+    ref.read(refreshPricesProvider)();
+  });
 
   @override
   void dispose() {
@@ -37,6 +41,10 @@ class _KvSilverMobileAppState extends ConsumerState<KvSilverMobileApp> {
     // place a "30 g" line survives a restart.
     Future.microtask(() => ref.read(cartProvider.notifier).load());
     _lifecycle;
+    // A rate refresh from anywhere (resume, pull-to-refresh) that brings a newer update: reprice.
+    ref.listenManual<RatesUpdate?>(ratesUpdateProvider, (prev, next) {
+      if (prev != null && next != null && prev.key != next.key) ref.read(refreshProductPricesProvider)();
+    });
     Future.microtask(() => ref.read(storeConfigProvider.notifier).load());
     Future.microtask(() => ref.read(pushServiceProvider).start(ref.read(appRouterProvider)));
   }

@@ -15,11 +15,31 @@ dynamic unwrapData(dynamic raw) => raw is Map && raw.containsKey('data') ? raw['
 const schemeTypeLabels = {
   'GOLD_11_1': 'Gold Purchase Plan',
   'SILVER_11_1': 'Silver Purchase Plan',
-  'DIWALI': 'Diwali Scheme',
+  'DIWALI': 'Deepavali Grand Savings Scheme',
   'GOLD_INCOME': 'Gold Income Scheme',
   'SILVER_DEPOSIT': 'Silver Deposit Scheme',
-  'SILVER_SMART': 'KV Smart Purchase Plan',
+  'SILVER_SMART': 'KV Silver Smart Plan',
+  'GOLD_SMART': 'KV Gold Smart Plan',
 };
+
+/// FIXED plans with no amount list take any whole-rupee amount from this floor (kv-api default).
+const defaultOpenAmountMin = 1000.0;
+
+/// One monthly-amount option. Deepavali tiers also fix the gold VALUE (₹, converted to grams on
+/// redemption day) and silver grams, and carry a poster (`imageUrl`, often server-relative).
+class SchemeTier {
+  const SchemeTier({required this.amount, this.goldValue, this.silverGrams, this.imageUrl});
+  final double amount;
+  final double? goldValue, silverGrams;
+  final String? imageUrl;
+
+  factory SchemeTier.fromJson(Map<String, dynamic> j) => SchemeTier(
+        amount: _d(j['amount']),
+        goldValue: _dn(j['goldValue']),
+        silverGrams: _dn(j['silverGrams']),
+        imageUrl: (_s(j['imageUrl']) ?? '').isEmpty ? null : _s(j['imageUrl']),
+      );
+}
 
 class SchemeHamper {
   const SchemeHamper({this.goldCoinPurity, this.silverCoinGrams, this.giftsValue, this.gifts = const []});
@@ -47,6 +67,7 @@ class SchemePlan {
     required this.bonusMonths,
     required this.isFlexible,
     required this.monthlyAmounts,
+    this.tiers = const [],
     this.minPaymentAmount,
     this.hamper,
     this.monthlyInterestPercent = const [],
@@ -62,14 +83,25 @@ class SchemePlan {
   final int durationMonths;
   final int bonusMonths;
 
-  /// paymentMode == 'FLEXIBLE' (KV Smart Purchase Plan).
+  /// paymentMode == 'FLEXIBLE' (KV Silver / Gold Smart Plan).
   final bool isFlexible;
   final List<double> monthlyAmounts;
+
+  /// Same amounts as [monthlyAmounts], with any per-tier benefits (Deepavali).
+  final List<SchemeTier> tiers;
   final double? minPaymentAmount;
   final SchemeHamper? hamper;
 
-  /// FLEXIBLE plans: interest % (extra metal) for a payment made in scheme month 1, 2, …
+  /// FLEXIBLE plans: bonus % of the amount paid (credited in ₹) for a payment made in scheme month 1, 2, …
   final List<double> monthlyInterestPercent;
+
+  /// FIXED plan without an amount list: the customer types any whole amount >= [openAmountMin].
+  bool get hasOpenAmount => !isFlexible && monthlyAmounts.isEmpty;
+  double get openAmountMin => minPaymentAmount ?? defaultOpenAmountMin;
+
+  /// Tiers that show a poster or fixed benefits, so they are picked as cards rather than chips.
+  bool get hasTierBenefits => tiers.any((t) => t.imageUrl != null || t.goldValue != null);
+  SchemeTier? tierFor(double? amount) => tiers.where((t) => t.amount == amount).firstOrNull;
 
   factory SchemePlan.fromJson(Map<String, dynamic> j) => SchemePlan(
         id: (j['_id'] ?? j['id'] ?? '').toString(),
@@ -83,6 +115,12 @@ class SchemePlan {
         monthlyAmounts: j['monthlyAmounts'] is List
             ? (j['monthlyAmounts'] as List).map(_d).toList()
             : const [],
+        tiers: j['tiers'] is List
+            ? (j['tiers'] as List).whereType<Map>().map((t) => SchemeTier.fromJson(_m(t))).toList()
+            : [
+                if (j['monthlyAmounts'] is List)
+                  for (final a in j['monthlyAmounts'] as List) SchemeTier(amount: _d(a)),
+              ],
         minPaymentAmount: _dn(j['minPaymentAmount']),
         hamper: j['hamper'] is Map ? SchemeHamper.fromJson(_m(j['hamper'])) : null,
         monthlyInterestPercent: j['monthlyInterestPercent'] is List
@@ -143,6 +181,7 @@ class SavingsPayment {
 
 class MaturityBenefits {
   const MaturityBenefits({
+    this.fixedGoldValue,
     this.goldCoinValue,
     this.goldGrams,
     this.goldRatePerGram,
@@ -154,6 +193,8 @@ class MaturityBenefits {
     this.computedAt,
   });
 
+  /// Deepavali (2026-12 enrolments): gold worth this many ₹, converted to grams on redemption day.
+  final double? fixedGoldValue;
   final double? goldCoinValue, goldGrams, goldRatePerGram;
   final double? silverGrams, silverValue, silverRatePerGram;
   final double? giftsValue;
@@ -163,6 +204,7 @@ class MaturityBenefits {
   final String? computedAt;
 
   factory MaturityBenefits.fromJson(Map<String, dynamic> j) => MaturityBenefits(
+        fixedGoldValue: _dn(j['fixedGoldValue']),
         goldCoinValue: _dn(j['goldCoinValue']),
         goldGrams: _dn(j['goldGrams']),
         goldRatePerGram: _dn(j['goldRatePerGram']),
@@ -313,6 +355,7 @@ class SchemeSummary {
     required this.totalGrams,
     required this.hasGrams,
     required this.installments,
+    this.bonusEarned = 0,
   });
 
   final int totalMonths, paidMonths, pendingMonths;
@@ -323,9 +366,12 @@ class SchemeSummary {
 
   /// Oldest first.
   final List<Installment> installments;
+
+  /// Smart plans: ₹ bonus accrued on real payments (paid when the plan completes).
+  final double bonusEarned;
 }
 
-/// `summarizeScheme`: meaningful for FIXED plans only.
+/// `summarizeScheme`. For FLEXIBLE plans `paidMonths` is the number of payments, not months.
 SchemeSummary summarizeScheme(SavingsEnrollment s) {
   int ms(String iso) => DateTime.tryParse(iso)?.millisecondsSinceEpoch ?? 0;
   // Stable, like JS Array.sort: equal paidAt keeps server order (Dart's sort isn't stable).
@@ -355,5 +401,6 @@ SchemeSummary summarizeScheme(SavingsEnrollment s) {
     totalGrams: (installments.fold(0.0, (sum, i) => sum + i.grams) * 1000).round() / 1000,
     hasGrams: s.metal != null && s.metal!.isNotEmpty,
     installments: installments,
+    bonusEarned: ((s.payments.where((p) => p.amount > 0).fold(0.0, (sum, p) => sum + p.devidentAmount)) * 100).round() / 100,
   );
 }

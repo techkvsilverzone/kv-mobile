@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/bill/bill.dart';
 import '../../data/savings_models.dart';
 
 // kv-ui PassbookView.tsx formatters: en-IN grouping, money up to 2dp, grams exactly 3dp.
@@ -32,73 +33,42 @@ List<SavingsPayment> _byPaidAt(List<SavingsPayment> payments) {
   return [for (final (_, p) in indexed) p];
 }
 
-const _ink = Color(0xFF111827); // gray-900
 const _gray50 = Color(0xFFF9FAFB);
 const _gray300 = Color(0xFFD1D5DB);
-const _gray400 = Color(0xFF9CA3AF);
 const _gray500 = Color(0xFF6B7280);
 const _gray600 = Color(0xFF4B5563);
-const _gray800 = Color(0xFF1F2937);
-
-/// Shop letterhead shared by the passbook and the payment receipt.
-class ShopHeader extends StatelessWidget {
-  const ShopHeader({super.key, this.title = 'Ledger Statement'});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    const small = TextStyle(fontSize: 12, color: _gray600);
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.only(bottom: 12),
-      decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: _gray800, width: 2))),
-      child: Column(children: [
-        const Text('KV Silver Zone',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, letterSpacing: 0.6)),
-        const SizedBox(height: 4),
-        const Text('14, Rajaram St, Gnanamoorthy Nagar Extn, Town Planning Colony, Ambattur, Chennai 600053',
-            textAlign: TextAlign.center, style: small),
-        const Text('Mobile: (+91) 88256 49680', textAlign: TextAlign.center, style: small),
-        const SizedBox(height: 8),
-        Text(title,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-                fontSize: 14, fontWeight: FontWeight.w600, decoration: TextDecoration.underline)),
-      ]),
-    );
-  }
-}
 
 /// The printable passbook, matching the shop's paper ledger: every collection converted to
 /// grams at that day's rate with a running cumulative weight. DIWALI schemes (a fixed hamper,
-/// not grams) use the card's Month/Date/Amount layout. Always black on white, like the web's.
+/// not grams) use the card's Month/Date/Amount layout. Always black on white, under the shop's
+/// bill letterhead and sign-off.
 class PassbookView extends StatelessWidget {
-  const PassbookView({super.key, required this.scheme, this.userName, this.userPhone, this.userAddress});
+  const PassbookView({
+    super.key,
+    required this.scheme,
+    this.userName,
+    this.userPhone,
+    this.userAddress,
+    this.config = const InvoiceConfig(),
+    this.flexible = false,
+  });
 
   final SavingsEnrollment scheme;
   final String? userName;
   final String? userPhone;
   final String? userAddress;
+  final InvoiceConfig config;
+
+  /// Smart plans have a minimum payment, not a monthly amount.
+  final bool flexible;
 
   @override
   Widget build(BuildContext context) {
-    return DefaultTextStyle(
-      style: const TextStyle(fontFamily: 'Inter', color: _ink, fontSize: 14),
-      child: Container(
-        color: Colors.white,
-        padding: const EdgeInsets.all(24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const ShopHeader(),
-          _customerDetails(),
-          ...(scheme.schemeType == 'DIWALI' ? _diwali() : _ledger()),
-          const SizedBox(height: 16),
-          const Text('This is a computer-generated passbook. No signature required. · KV Silver Zone',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: _gray400)),
-        ]),
-      ),
-    );
+    return BillPaper(config: config, title: 'Passbook', children: [
+      _customerDetails(),
+      ...(scheme.schemeType == 'DIWALI' ? _diwali() : _ledger()),
+      BillAmountInWords(scheme.totalPaid),
+    ]);
   }
 
   Widget _customerDetails() {
@@ -120,7 +90,9 @@ class PassbookView extends StatelessWidget {
         row(cell('Name', userName ?? '—'),
             cell('Ticket No', scheme.passbookNumber ?? 'Pending (issued after first payment)')),
         row(cell('Address', userAddress ?? '—'), cell('CD', _date(scheme.startDate))),
-        row(cell('Mobile No', userPhone ?? '—'), cell('Monthly Amount', passbookMoney(scheme.monthlyAmount))),
+        row(cell('Mobile No', userPhone ?? '—'),
+            cell(flexible ? 'Min Payment' : 'Monthly Amount', passbookMoney(scheme.monthlyAmount))),
+        row(cell('Plan', scheme.displayName), cell('Status', scheme.status)),
       ]),
     );
   }
@@ -296,7 +268,8 @@ class PassbookView extends StatelessWidget {
     final rows = _byPaidAt(scheme.payments);
     final mb = scheme.maturityBenefits;
     final computed = (mb?.computedAt ?? '').isNotEmpty;
-    final showHamper = mb != null && (mb.gifts.isNotEmpty || (mb.silverGrams ?? 0) != 0 || computed);
+    final showHamper =
+        mb != null && (mb.gifts.isNotEmpty || (mb.silverGrams ?? 0) != 0 || mb.fixedGoldValue != null || computed);
     return [
       _row([
         for (final h in const ['Month', 'Date', 'Amount', 'Method']) (h, 1, TextAlign.center)
@@ -311,18 +284,20 @@ class PassbookView extends StatelessWidget {
         ]),
       _totalPaid('₹${passbookMoney(scheme.totalPaid)}'),
       if (showHamper)
-        _box('Diwali Redemption Hamper', [
+        _box('Deepavali Redemption Hamper', [
           if (computed && (mb.goldGrams ?? 0) != 0)
             _li('${passbookGrams(mb.goldGrams!)} Grams — Gold'
                 '${(mb.goldRatePerGram ?? 0) != 0 ? ' (₹${passbookMoney(mb.goldRatePerGram!)}/g)' : ''}, worth '
                 '₹${passbookMoney(mb.goldCoinValue ?? 0)}'),
+          if (!computed && mb.fixedGoldValue != null)
+            _li('Gold worth ₹${passbookMoney(mb.fixedGoldValue!)} — converted to grams at the gold rate on redemption day'),
           if ((mb.silverGrams ?? 0) != 0)
             _li('${passbookGrams(mb.silverGrams!)} Grams — Silver Coin'
                 '${computed && (mb.silverValue ?? 0) != 0 ? ' — worth ₹${passbookMoney(mb.silverValue!)}' : ''}'),
           if (computed && (mb.giftsValue ?? 0) != 0)
             _li('Gift Hamper — worth ₹${passbookMoney(mb.giftsValue!)}'),
           for (final g in mb.gifts) _li(g),
-          if (!computed)
+          if (!computed && mb.fixedGoldValue == null)
             const Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text('Gold value will be computed at redemption, once all installments are complete.',

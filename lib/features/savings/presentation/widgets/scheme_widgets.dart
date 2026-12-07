@@ -263,15 +263,29 @@ class SchemeCard extends StatelessWidget {
         Row(children: [
           Expanded(child: StatCell('Total paid', formatInr(s.totalPaid))),
           if (summary.hasGrams) Expanded(child: StatCell(metal, formatGrams(summary.totalGrams))),
-          Expanded(child: StatCell('Matures', matures ?? '—', end: true)),
+          // Smart plans: any number of payments, so no "N of 11"; the window end instead.
+          if (flexible)
+            Expanded(child: StatCell('Bonus earned', formatInr(summary.bonusEarned), end: true))
+          else
+            Expanded(child: StatCell('Matures', matures ?? '—', end: true)),
         ]),
+        if (flexible) ...[
+          const SizedBox(height: 10),
+          Text(
+            [
+              '${summary.paidMonths} ${summary.paidMonths == 1 ? 'payment' : 'payments'}',
+              if (matures != null) 'plan ends $matures',
+            ].join(' · '),
+            style: const TextStyle(fontSize: 12.5, color: Kv.muted),
+          ),
+        ],
         if (redemption != null) ...[
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(color: Kv.goldSoft, borderRadius: Kv.smallRadius),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Diwali redemption ready', style: TextStyle(fontWeight: FontWeight.w600)),
+              const Text('Deepavali redemption ready', style: TextStyle(fontWeight: FontWeight.w600)),
               if ((redemption.goldGrams ?? 0) != 0)
                 Text('${_num(redemption.goldGrams!)}g gold (${formatInr(redemption.goldCoinValue ?? 0)})'),
               if ((redemption.silverGrams ?? 0) != 0)

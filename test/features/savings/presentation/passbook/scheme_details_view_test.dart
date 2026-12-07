@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kv_silver_mobile/features/savings/data/savings_models.dart';
 import 'package:kv_silver_mobile/features/savings/presentation/passbook/scheme_details_view.dart';
 
-SavingsPayment pay(String id, String paidAt, double rate, double weight, {String method = 'ONLINE'}) =>
+SavingsPayment pay(String id, String paidAt, double rate, double weight, {String method = 'ONLINE', double bonus = 0}) =>
     SavingsPayment(
       id: id,
       month: 0,
@@ -12,14 +12,17 @@ SavingsPayment pay(String id, String paidAt, double rate, double weight, {String
       paidAt: paidAt,
       materialRate: rate,
       materialWeight: weight,
-      devidentAmount: 0,
+      devidentAmount: bonus,
       devidentMaterialRate: 0,
       devidentMaterialWeight: 0,
       method: method,
     );
 
 SavingsEnrollment makeScheme(
-        {String schemeType = 'SILVER_11_1', String? metal = 'SILVER', String status = 'Active'}) =>
+        {String schemeType = 'SILVER_11_1',
+        String? metal = 'SILVER',
+        String status = 'Active',
+        List<SavingsPayment>? payments}) =>
     SavingsEnrollment(
       id: 's1',
       owner: const SchemeOwner(id: 'u1'),
@@ -34,7 +37,7 @@ SavingsEnrollment makeScheme(
       status: status,
       totalPaid: 3000,
       bonusAmount: 1000,
-      payments: [
+      payments: payments ?? [
         pay('101', '2026-01-05T00:00:00Z', 250, 4),
         pay('102', '2026-02-05T00:00:00Z', 240, 4.167, method: 'CASH'),
         pay('103', '2026-03-05T00:00:00Z', 260, 3.846),
@@ -79,7 +82,45 @@ void main() {
     expect(inCard(find.text('4.167 g')), findsOneWidget);
     expect(inCard(find.text('Paid in store')), findsOneWidget);
     expect(inCard(find.text('Receipt 102')), findsOneWidget);
-    expect(inCard(find.byTooltip('Download receipt for Month 2')), findsOneWidget);
+    expect(inCard(find.byTooltip('Receipt for Month 2')), findsOneWidget);
+  });
+
+  testWidgets('each receipt offers Print and Download PDF', (tester) async {
+    await pumpView(tester, SchemeDetailsView(scheme: makeScheme()));
+    await tester.tap(find.byTooltip('Receipt for Month 2'));
+    await tester.pumpAndSettle();
+    expect(find.text('Print receipt'), findsOneWidget);
+    expect(find.text('Download PDF'), findsOneWidget);
+  });
+
+  testWidgets('the receipt is a shop bill: title, line, amount in words, signatory', (tester) async {
+    final scheme = makeScheme();
+    final s = summarizeScheme(scheme);
+    await pumpView(tester,
+        PaymentReceipt(inst: s.installments[1], scheme: scheme, summary: s, userName: 'Vino', userPhone: '9876543210'));
+    expect(find.text('PAYMENT RECEIPT'), findsOneWidget);
+    expect(find.text('Silver 11+1\nMonth 2 of 11'), findsOneWidget);
+    expect(find.textContaining('Rupees One Thousand Only', findRichText: true), findsOneWidget);
+    expect(find.text('Authorised Signatory'), findsOneWidget);
+  });
+
+  testWidgets('smart plans show payments, rupee bonus and the plan end, never "N of 11"', (tester) async {
+    final scheme = makeScheme(schemeType: 'GOLD_SMART', payments: [
+      pay('201', '2026-01-05T00:00:00Z', 250, 4, bonus: 70),
+      pay('202', '2026-02-05T00:00:00Z', 240, 4.167, bonus: 70),
+    ]);
+    await pumpView(tester, SchemeDetailsView(scheme: scheme, flexible: true));
+    expect(find.textContaining(' of 11'), findsNothing);
+    expect(find.text('Payments'), findsOneWidget);
+    expect(find.text('2'), findsOneWidget);
+    expect(find.text('Plan ends'), findsOneWidget);
+    expect(find.text('Bonus earned ₹140 · credited when the plan completes'), findsOneWidget);
+    expect(find.text('+7% bonus ₹70'), findsNWidgets(2));
+
+    final s = summarizeScheme(scheme);
+    await pumpView(tester, PaymentReceipt(inst: s.installments[0], scheme: scheme, summary: s, flexible: true));
+    expect(find.textContaining('Payment 1'), findsOneWidget);
+    expect(find.textContaining(' of 11'), findsNothing);
   });
 
   testWidgets('flexible plans list payments by date with a running total', (tester) async {

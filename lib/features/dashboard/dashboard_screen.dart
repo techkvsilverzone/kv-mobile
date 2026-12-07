@@ -157,8 +157,12 @@ class _SchemeRow extends ConsumerWidget {
                   style: const TextStyle(fontSize: 12.5, color: Kv.muted)),
               Text(
                 [
-                  flexible ? formatInr(s.totalPaid) : '${summary.paidMonths} of ${summary.totalMonths} months',
-                  if (maturity != null) 'matures ${_date.format(maturity.toLocal())}',
+                  if (flexible) ...[
+                    formatInr(s.totalPaid),
+                    '${summary.paidMonths} ${summary.paidMonths == 1 ? 'payment' : 'payments'}',
+                  ] else
+                    '${summary.paidMonths} of ${summary.totalMonths} months',
+                  if (maturity != null) '${flexible ? 'ends' : 'matures'} ${_date.format(maturity.toLocal())}',
                 ].join(' · '),
                 style: const TextStyle(fontSize: 12.5, color: Kv.muted),
               ),

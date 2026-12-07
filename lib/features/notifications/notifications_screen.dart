@@ -3,10 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import '../../core/ui/kv_ui.dart';
+import '../rates/rates_update.dart';
 import 'notifications.dart';
 
 /// Icon and its tint per notification kind.
-(IconData, Color, Color) _styleFor(String kind) => switch (kind) {
+(IconData, Color, Color) _styleFor(String kind) => isRatesKind(kind)
+    ? (Icons.show_chart_rounded, Kv.blueSoft, Kv.blue)
+    : switch (kind) {
       'order' => (Icons.local_shipping_outlined, Kv.blueSoft, Kv.blue),
       'payment' => (Icons.payments_outlined, Kv.successSoft, Kv.success),
       'savings' => (Icons.savings_outlined, Kv.goldSoft, Kv.gold),
@@ -35,7 +38,13 @@ class NotificationsScreen extends ConsumerWidget {
       } catch (_) {/* opening still works */}
       ref.invalidate(notificationInboxProvider);
     }
-    if (n.route != null && context.mounted) context.push(appRouteFor(n.route!));
+    if (!context.mounted) return;
+    if (n.isRatesUpdate) {
+      ref.read(refreshPricesProvider)();
+      context.go('/shop');
+    } else if (n.route != null) {
+      context.push(appRouteFor(n.route!));
+    }
   }
 
   Future<void> _markAll(BuildContext context, WidgetRef ref) async {

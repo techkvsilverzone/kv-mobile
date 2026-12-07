@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/auth/auth_session.dart';
+import '../rates/rates_update.dart';
 import 'notifications.dart';
 
 /// Lets push show a toast without a BuildContext (wired into MaterialApp).
@@ -50,6 +51,8 @@ class PushService {
     });
     FirebaseMessaging.onMessage.listen((m) {
       _ref.invalidate(notificationInboxProvider);
+      final rates = isRatesKind((m.data['kind'] ?? '').toString());
+      if (rates) _ref.read(refreshPricesProvider)();
       final n = m.notification;
       if (n == null) return;
       scaffoldMessengerKey.currentState
@@ -60,7 +63,7 @@ class PushService {
             Text(n.title ?? '', style: const TextStyle(fontWeight: FontWeight.w600)),
             if ((n.body ?? '').isNotEmpty) Text(n.body!),
           ]),
-          action: (m.data['route'] ?? '').toString().isEmpty
+          action: !rates && (m.data['route'] ?? '').toString().isEmpty
               ? null
               : SnackBarAction(label: 'View', onPressed: () => _open(m)),
         ));
@@ -72,6 +75,11 @@ class PushService {
 
   void _open(RemoteMessage m) {
     _ref.invalidate(notificationInboxProvider);
+    if (isRatesKind((m.data['kind'] ?? '').toString())) {
+      _ref.read(refreshPricesProvider)();
+      _router?.go('/shop');
+      return;
+    }
     final route = (m.data['route'] ?? '').toString();
     _router?.push(route.isEmpty ? '/notifications' : appRouteFor(route));
   }

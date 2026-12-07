@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:kv_silver_mobile/core/api/api_client.dart';
 import 'package:kv_silver_mobile/features/notifications/notifications.dart';
 import 'package:kv_silver_mobile/features/notifications/notifications_screen.dart';
+import 'package:kv_silver_mobile/features/rates/rates_update.dart';
 
 class _FakeRepo extends NotificationRepository {
   _FakeRepo(this.inbox) : super(ApiClient(Dio()));
@@ -64,5 +65,55 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.read, ['9']);
     expect(find.text('ORDER 42'), findsOneWidget);
+  });
+
+  test('RATES_UPDATED is a rates update in any case; other kinds are not', () {
+    AppNotification kind(String k) => AppNotification.fromJson({'_id': '1', 'kind': k, 'title': 't'});
+    expect(kind('RATES_UPDATED').isRatesUpdate, isTrue);
+    expect(kind('rates_updated').isRatesUpdate, isTrue);
+    expect(kind('order').isRatesUpdate, isFalse);
+    expect(kind('something_new').isRatesUpdate, isFalse);
+  });
+
+  testWidgets('a rates notification refreshes prices and opens the shop; unknown kinds still open their page',
+      (tester) async {
+    var refreshed = 0;
+    final now = DateTime.now().toIso8601String();
+    final repo = _FakeRepo(NotificationInbox(unreadCount: 0, notifications: [
+      AppNotification.fromJson({
+        '_id': '1', 'kind': 'RATES_UPDATED', 'title': "Today's rates are updated", 'body': 'Silver ₹112/g',
+        'read': true, 'createdAt': now,
+      }),
+      AppNotification.fromJson(
+          {'_id': '2', 'kind': 'brand_new_kind', 'title': 'Something new', 'route': '/offers', 'read': true, 'createdAt': now}),
+    ]));
+    final router = GoRouter(initialLocation: '/notifications', routes: [
+      GoRoute(path: '/notifications', builder: (_, __) => const NotificationsScreen()),
+      GoRoute(path: '/shop', builder: (_, __) => const Scaffold(body: Text('SHOP'))),
+      GoRoute(path: '/offers', builder: (_, __) => const Scaffold(body: Text('OFFERS'))),
+    ]);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        notificationRepositoryProvider.overrideWithValue(repo),
+        notificationInboxProvider.overrideWith((ref) => ref.watch(notificationRepositoryProvider).fetch()),
+        refreshPricesProvider.overrideWithValue(() => refreshed++),
+      ],
+      child: MaterialApp.router(routerConfig: router),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.show_chart_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
+    await tester.tap(find.text('Something new'));
+    await tester.pumpAndSettle();
+    expect(find.text('OFFERS'), findsOneWidget);
+    expect(refreshed, 0);
+
+    router.go('/notifications');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text("Today's rates are updated"));
+    await tester.pumpAndSettle();
+    expect(refreshed, 1);
+    expect(find.text('SHOP'), findsOneWidget);
   });
 }

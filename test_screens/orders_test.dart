@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kv_silver_mobile/features/auth/application/address_controller.dart';
 import 'package:kv_silver_mobile/features/cart/application/cart_controller.dart';
-import 'package:kv_silver_mobile/features/cart/application/cart_totals.dart';
 import 'package:kv_silver_mobile/features/cart/presentation/cart_screen.dart';
 import 'package:kv_silver_mobile/features/catalog/application/catalog_providers.dart';
 import 'package:kv_silver_mobile/features/checkout/data/checkout_repository.dart';
@@ -12,10 +11,11 @@ import 'package:kv_silver_mobile/features/checkout/presentation/checkout_screen.
 import 'package:kv_silver_mobile/features/orders/data/order_repository.dart';
 import 'package:kv_silver_mobile/features/orders/presentation/order_confirmation_screen.dart';
 import 'package:kv_silver_mobile/features/orders/presentation/order_detail_screen.dart';
+import 'package:kv_silver_mobile/features/orders/presentation/invoice/invoice_screen.dart';
+import 'package:kv_silver_mobile/core/bill/bill.dart';
+import 'package:kv_silver_mobile/core/auth/auth_session.dart';
+import 'savings_fixtures.dart' show sampleUser;
 import 'package:kv_silver_mobile/features/orders/presentation/orders_screen.dart';
-import 'package:kv_silver_mobile/features/returns/request_return_dialog.dart';
-import 'package:kv_silver_mobile/features/returns/returns.dart';
-import 'package:kv_silver_mobile/features/returns/returns_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'fixtures.dart';
 import 'orders_fixtures.dart';
@@ -30,14 +30,13 @@ void main() {
   });
 
   final base = [gstPercentProvider.overrideWith((ref) async => 3)];
-  List cart({bool oos = false, bool wrap = false}) => [
+  List cart({bool oos = false}) => [
         ...base,
         cartProvider.overrideWith((ref) => sampleCart(outOfStock: oos)),
         cartRefreshProvider.overrideWith((ref) async {}),
-        if (wrap) giftWrapProvider.overrideWith((ref) => const GiftWrap(enabled: true, message: 'Happy Diwali, Amma!')),
       ];
   List checkout({bool saved = true}) => [
-        ...cart(wrap: true),
+        ...cart(),
         addressListProvider.overrideWith((ref) => AddressListController(FakeAddressRepo(saved ? sampleAddresses : []))),
         deliveryConfigProvider.overrideWith((ref) async => DeliveryConfig.fallback),
         checkoutRepositoryProvider.overrideWithValue(FakeCheckoutRepo()),
@@ -46,13 +45,9 @@ void main() {
     myOrdersProvider.overrideWith((ref) async => [deliveredOrder(), sampleOrder(4), sampleOrder(3, status: 'Pending'), sampleOrder(1, status: 'Cancelled')]),
     orderProvider.overrideWith((ref, id) async => id == 'shipped' ? sampleOrder(4) : deliveredOrder()),
   ];
-  final returns = [
-    returnsRepositoryProvider.overrideWithValue(FakeReturnsRepo()),
-    myReturnsProvider.overrideWith((ref) async => sampleReturns),
-  ];
 
   testWidgets('cart', (t) => screenshot(t, 'cart', const CartScreen(), overrides: cart().cast()));
-  testWidgets('cart scrolled', (t) => screenshot(t, 'cart_scrolled', const CartScreen(), overrides: cart(wrap: true).cast(), scroll: 500));
+  testWidgets('cart scrolled', (t) => screenshot(t, 'cart_scrolled', const CartScreen(), overrides: cart().cast(), scroll: 500));
   testWidgets('cart out of stock', (t) => screenshot(t, 'cart_oos', const CartScreen(), overrides: cart(oos: true).cast()));
   testWidgets('cart empty', (t) => screenshot(t, 'cart_empty', const CartScreen(), overrides: base.cast()));
 
@@ -87,25 +82,15 @@ void main() {
       (t) => screenshot(t, 'order_detail_scrolled', const OrderDetailScreen(orderId: 'd'), overrides: orders.cast(), scroll: 700));
   testWidgets('order detail shipped',
       (t) => screenshot(t, 'order_detail_shipped', const OrderDetailScreen(orderId: 'shipped'), overrides: orders.cast()));
+  final invoice = [
+    ...orders,
+    currentUserProvider.overrideWithValue(sampleUser),
+    invoiceConfigProvider.overrideWith((ref) async =>
+        const InvoiceConfig(gstin: '33AAKFK1234M1Z5', companyEmail: 'kvsilverzone@gmail.com')),
+  ];
+  testWidgets('invoice', (t) => screenshot(t, 'invoice', const InvoiceScreen(orderId: 'd'), overrides: invoice.cast()));
+  testWidgets('invoice scrolled', (t) => screenshot(t, 'invoice_scrolled', const InvoiceScreen(orderId: 'd'), overrides: invoice.cast(), scroll: 500));
   testWidgets('confirmation', (t) => screenshot(t, 'order_confirmation', const OrderConfirmationScreen(orderId: 'd'), overrides: orders.cast()));
   testWidgets('confirmation scrolled', (t) => screenshot(t, 'order_confirmation_scrolled',
       const OrderConfirmationScreen(orderId: 'd'), overrides: orders.cast(), scroll: 500));
-
-  testWidgets('returns', (t) => screenshot(t, 'returns', const ReturnsScreen(), overrides: returns.cast()));
-  testWidgets('request return', (t) => screenshot(t, 'return_request', RequestReturnScreen(order: deliveredOrder()),
-      overrides: returns.cast(), before: (t) async {
-        await t.tap(find.text('Peacock Anklet Pair'));
-        await t.pump(const Duration(seconds: 1));
-      }));
-  testWidgets('request return scrolled', (t) => screenshot(t, 'return_request_scrolled', RequestReturnScreen(order: deliveredOrder()),
-      overrides: returns.cast(), scroll: 400));
-  testWidgets('request return submitted', (t) => screenshot(t, 'return_submitted', RequestReturnScreen(order: deliveredOrder()),
-      overrides: returns.cast(), before: (t) async {
-        await t.tap(find.text('Peacock Anklet Pair'));
-        await t.enterText(find.byType(TextField).first, 'Clasp broken on arrival');
-        await t.tap(find.text('Submit request'));
-        await t.pump(const Duration(milliseconds: 300));
-      }));
-  testWidgets('returns empty', (t) => screenshot(t, 'returns_empty', const ReturnsScreen(),
-      overrides: [myReturnsProvider.overrideWith((ref) async => const <ReturnRequest>[])]));
 }

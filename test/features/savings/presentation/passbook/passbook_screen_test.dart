@@ -103,9 +103,10 @@ void mainData() {
     await pumpScheme(tester, _scheme('SILVER_11_1'));
 
     expect(find.byTooltip('Print passbook'), findsOneWidget);
+    expect(find.byTooltip('Download passbook PDF'), findsOneWidget);
     expect(find.text('Payment history'), findsOneWidget);
     expect(find.text('Pay now'), findsNothing); // only the owner may pay
-    expect(find.text('Ledger Statement'), findsOneWidget); // the hidden print copy
+    expect(find.text('PASSBOOK'), findsOneWidget); // the hidden print copy
   });
 
   testWidgets('the owner gets a Pay bar for the next month', (tester) async {

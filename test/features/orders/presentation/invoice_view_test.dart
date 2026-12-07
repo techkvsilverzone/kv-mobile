@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kv_silver_mobile/core/bill/bill.dart';
+import 'package:kv_silver_mobile/core/format/amount_in_words.dart';
 import 'package:kv_silver_mobile/features/orders/data/models/order.dart';
 import 'package:kv_silver_mobile/features/orders/presentation/invoice/invoice_view.dart';
 
@@ -43,11 +45,23 @@ void main() {
     expect(find.text('SHIP TO'), findsOneWidget);
     expect(find.text('Discount (DIWALI)'), findsOneWidget);
     expect(find.text('GST (3%)'), findsOneWidget);
-    expect(find.text('Online (Razorpay)'), findsNothing); // inside a Text.rich
     expect(find.textContaining('Online (Razorpay)', findRichText: true), findsOneWidget);
+    expect(find.text('TAX INVOICE'), findsOneWidget);
+    expect(find.textContaining(amountInWords(1854), findRichText: true), findsOneWidget);
+    expect(find.text('Authorised Signatory'), findsOneWidget);
 
     await pump(_order({'channel': 'OFFLINE', 'saleLocation': 'Anna Nagar stall', 'soldBy': {'name': 'Ravi'}}));
     expect(find.text('SOLD AT'), findsOneWidget);
-    expect(find.text('Anna Nagar stall\nBilled by Ravi'), findsOneWidget);
+    expect(find.text('Anna Nagar stall'), findsOneWidget);
+    expect(find.text('Billed by Ravi'), findsOneWidget);
+  });
+
+  test('letterhead falls back to the shop details for blank config fields', () {
+    final c = InvoiceConfig.fromJson({'companyName': '', 'gstin': '33ABCDE1234F1Z5', 'companyPhone': ' ', 'companyEmail': 'a@b.in'});
+    expect(c.companyName, 'KV Silver Zone');
+    expect(c.companyPhone, InvoiceConfig.defaultPhone);
+    expect(c.companyAddress, InvoiceConfig.defaultAddress);
+    expect(c.gstin, '33ABCDE1234F1Z5');
+    expect(c.companyEmail, 'a@b.in');
   });
 }

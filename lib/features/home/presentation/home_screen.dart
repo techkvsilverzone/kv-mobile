@@ -12,6 +12,7 @@ import '../../catalog/presentation/widgets/product_grid.dart';
 import '../../catalog/presentation/widgets/product_image.dart';
 import '../../notifications/notifications.dart';
 import '../../rates/metal_key.dart';
+import '../../rates/presentation/rates_updated_bar.dart';
 import '../../store_config/store_config.dart';
 
 /// Category photos bundled with the app, matched to API category names by keyword.
@@ -129,6 +130,7 @@ class HomeScreen extends ConsumerWidget {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  const RatesUpdatedBar(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(Kv.pad, 12, Kv.pad, 0),
                     child: Text(

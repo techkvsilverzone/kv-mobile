@@ -1,22 +1,27 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../../core/ui/kv_ui.dart';
 import 'widgets/store_card.dart';
 
-/// Port of kv-ui `pages/About.tsx`, laid out app-style; copy is the web's. The web's
-/// `stats` array is declared but never rendered there, so it is not ported.
+/// Port of kv-ui `pages/About.tsx`, laid out app-style; copy is the business's own (2026-12).
+/// Each collection entry opens its shop category (or Contact, for custom work).
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
 
+  static const _puja = '/shop?category=Puja%20Items';
+  static const _articles = '/shop?category=Silver%20Articles';
+
+  /// (icon, label, route): category names as stored on products.
   static const _collection = [
-    (Icons.light_outlined, 'Traditional Kutthuvilakku (Lamp)'),
-    (Icons.temple_hindu_outlined, 'Kudam & Puja Items'),
-    (Icons.dinner_dining_outlined, 'Plates, Tumblers & Dinner Sets'),
-    (Icons.local_drink_outlined, 'Jug Sets & Bowls with Trays'),
-    (Icons.card_giftcard_outlined, 'Silver Gift Articles'),
-    (Icons.design_services_outlined, 'Customized Silver Products'),
-    (Icons.account_balance_outlined, 'Intricate Kovil Work'),
-    (Icons.shield_outlined, 'God Kavasam'),
-    (Icons.monetization_on_outlined, 'Silver Coins'),
+    (Icons.light_outlined, 'Traditional Kutthuvilakku (Lamp)', _puja),
+    (Icons.temple_hindu_outlined, 'Kudam & Pooja Items', _puja),
+    (Icons.dinner_dining_outlined, 'Plates, Tumblers & Dinner Sets', _articles),
+    (Icons.local_drink_outlined, 'Jug Sets & Bowls with Tray', _articles),
+    (Icons.card_giftcard_outlined, 'Silver Gift Articles', _articles),
+    (Icons.design_services_outlined, 'Customized Silver Products', '/contact'),
+    (Icons.account_balance_outlined, 'Kovil Work', _puja),
+    (Icons.shield_outlined, 'God Kavasam', _puja),
+    (Icons.monetization_on_outlined, 'Silver Coins', '/shop?category=Coins'),
   ];
 
   static const _values = [
@@ -67,23 +72,24 @@ class AboutScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(Kv.pad, 20, Kv.pad, 32),
           sliver: SliverList.list(children: [
             const Text(
-              'At KV SILVER ZONE, we celebrate the timeless elegance and beauty of silver. Established with a passion '
-              'for exquisite craftsmanship and exceptional quality, we are a premier destination for both wholesale '
-              'and retail silver articles.',
+              'Welcome to KV SILVER ZONE. At KV SILVER ZONE, we celebrate the timeless elegance and beauty of silver. '
+              'Established with a passion for exquisite craftsmanship and exceptional quality, we supply silver '
+              'articles in wholesale and retail.',
               style: TextStyle(fontSize: 16, height: 1.6, color: Kv.ink),
             ),
             gap,
             const SectionHeader(title: 'A Legacy of Quality', padding: EdgeInsets.only(bottom: 8)),
             const Text(
               'Our journey began with a vision to offer discerning individuals pieces that not only reflect their '
-              'unique style but also endure as cherished heirlooms. Each item in our collection is carefully curated '
-              'to ensure it meets our exacting standards for craftsmanship, design, and durability.',
+              'unique style but also endure as cherished heirlooms. Each item in our collection is carefully '
+              'handpicked to ensure it meets our exacting standards for craftsmanship, design, and durability.',
               style: _body,
             ),
             const SizedBox(height: 12),
             const Text(
-              'Beyond our commitment to exquisite silver pieces, we prioritize customer satisfaction above all else. '
-              'Our dedicated team is here to assist you every step of the way in finding the perfect piece.',
+              'Beyond our commitment to offering exquisite silver pieces, we prioritize customer satisfaction above '
+              "all else. Whatever you're searching for, our dedicated team is here to assist you every step of "
+              'the way.',
               style: _body,
             ),
             gap,
@@ -117,19 +123,25 @@ class AboutScreen extends StatelessWidget {
               ),
             ],
             gap,
-            const SectionHeader(title: 'Our Collection & Services', padding: EdgeInsets.only(bottom: 4)),
+            const SectionHeader(
+                title: 'Our Collection & Services', subtitle: 'Tap to browse', padding: EdgeInsets.only(bottom: 4)),
             KvCard(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Column(children: [
-                for (final (i, (icon, item)) in _collection.indexed) ...[
+                for (final (i, (icon, item, route)) in _collection.indexed) ...[
                   if (i > 0) const Divider(indent: 52),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    child: Row(children: [
-                      Icon(icon, size: 20, color: Kv.gold),
-                      const SizedBox(width: 16),
-                      Expanded(child: Text(item, style: const TextStyle(fontSize: 14.5))),
-                    ]),
+                  InkWell(
+                    // Shop is a tab root (go); Contact opens on top (push).
+                    onTap: () => route.startsWith('/shop') ? context.go(route) : context.push(route),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
+                      child: Row(children: [
+                        Icon(icon, size: 20, color: Kv.gold),
+                        const SizedBox(width: 16),
+                        Expanded(child: Text(item, style: const TextStyle(fontSize: 14.5))),
+                        const Icon(Icons.chevron_right_rounded, color: Kv.subtle),
+                      ]),
+                    ),
                   ),
                 ],
               ]),
@@ -155,9 +167,9 @@ class AboutScreen extends StatelessWidget {
             gap,
             const SectionHeader(title: 'Visit Us Today', padding: EdgeInsets.only(bottom: 8)),
             const Text(
-              '"Thank you for visiting KV SILVER ZONE. We invite you to explore our collection and discover the '
-              'perfect silver piece that speaks to you."',
-              style: TextStyle(fontSize: 14, height: 1.55, color: Kv.muted, fontStyle: FontStyle.italic),
+              'Thank you for visiting KV SILVER ZONE. We invite you to explore our collection and discover the '
+              'perfect silver piece that speaks to you.',
+              style: _body,
             ),
             const SizedBox(height: 14),
             const StoreCard(),

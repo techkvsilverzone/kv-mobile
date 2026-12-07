@@ -17,6 +17,7 @@ class MetalRate {
     required this.ratePerKg,
     required this.purity,
     this.updatedBy,
+    this.updatedAt,
   });
 
   final String id;
@@ -25,6 +26,9 @@ class MetalRate {
   final double ratePerKg;
   final String purity;
   final String? updatedBy;
+
+  /// When the admin last saved this row; null from an API that doesn't send it.
+  final DateTime? updatedAt;
 }
 
 double? parseGrams(String? weight) {

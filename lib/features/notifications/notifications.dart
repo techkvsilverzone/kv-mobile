@@ -15,8 +15,11 @@ class AppNotification {
 
   final String id;
 
-  /// 'order' | 'payment' | 'savings' | 'return' | 'general'.
+  /// 'order' | 'payment' | 'savings' | 'return' | 'general' | 'RATES_UPDATED'.
   final String kind;
+
+  /// Today's rates were published: tapping refreshes prices and opens the shop.
+  bool get isRatesUpdate => isRatesKind(kind);
   final String title, body;
 
   /// Storefront path (e.g. `/order/12`); see [appRouteFor].
@@ -40,6 +43,8 @@ class NotificationInbox {
   final List<AppNotification> notifications;
   final int unreadCount;
 }
+
+bool isRatesKind(String kind) => const {'rates_updated', 'rates'}.contains(kind.toLowerCase());
 
 /// Server routes are the storefront's paths; the app's order page lives at `/orders/:id`.
 String appRouteFor(String route) =>

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import '../../../../core/bill/bill.dart';
+import '../../../../core/bill/print_pdf.dart';
 import '../../../../core/ui/kv_ui.dart';
 import '../../data/savings_models.dart';
 import '../widgets/scheme_widgets.dart';
 import 'passbook_view.dart';
-import 'print_boundary.dart';
 
 // kv-ui SchemeDetailsView.tsx formatters.
 final _money = NumberFormat('#,##,##0.##', 'en_IN');
@@ -16,15 +17,25 @@ String _monthLabel(Installment i) => i.monthNumber == null ? 'Bonus month' : 'Mo
 const _light = Color(0xFFAFB6C2);
 
 /// App-style passbook: a summary header (paid, grams, progress, maturity) and the installment
-/// list with a printable receipt per payment. The black-on-white ledger stays in PassbookView.
+/// list with a printable / downloadable receipt per payment. The ledger stays in PassbookView.
 class SchemeDetailsView extends StatefulWidget {
-  const SchemeDetailsView({super.key, required this.scheme, this.userName, this.userPhone, this.flexible = false});
+  const SchemeDetailsView({
+    super.key,
+    required this.scheme,
+    this.userName,
+    this.userPhone,
+    this.flexible = false,
+    this.config = const InvoiceConfig(),
+  });
 
   final SavingsEnrollment scheme;
   final String? userName;
   final String? userPhone;
 
-  /// FLEXIBLE (KV Smart) plans have no month count: payments are listed by date with a running total.
+  /// Letterhead for the receipts.
+  final InvoiceConfig config;
+
+  /// FLEXIBLE (Smart) plans have no month count: payments are listed by date with a running total.
   final bool flexible;
 
   @override
@@ -35,11 +46,11 @@ class _SchemeDetailsViewState extends State<SchemeDetailsView> {
   final _receiptKey = GlobalKey();
   Installment? _receiptFor;
 
-  void _printReceipt(Installment inst) {
+  void _printReceipt(Installment inst, {required bool share}) {
     setState(() => _receiptFor = inst);
     // Print once the receipt has been laid out and painted (the web's useEffect).
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      await printBoundary(context, _receiptKey, 'KV-Silver-Zone-Receipt-${inst.payment.id ?? ''}');
+      await printBoundary(context, _receiptKey, 'receipt-${inst.payment.id ?? ''}', share: share);
       if (mounted) setState(() => _receiptFor = null);
     });
   }
@@ -89,6 +100,12 @@ class _SchemeDetailsViewState extends State<SchemeDetailsView> {
         if (s.hasGrams)
           Text('${_grams(s.totalGrams)} ${metalName.toLowerCase()}',
               style: const TextStyle(color: Color(0xFFE3C98F), fontSize: 15, fontWeight: FontWeight.w600)),
+        if (flexible)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text('Bonus earned ${_inr(s.bonusEarned)} · credited when the plan completes',
+                style: const TextStyle(color: _light, fontSize: 12.5)),
+          ),
         if (!flexible) ...[
           const SizedBox(height: 16),
           Row(children: [
@@ -109,8 +126,12 @@ class _SchemeDetailsViewState extends State<SchemeDetailsView> {
         const SizedBox(height: 16),
         Row(children: [
           Expanded(child: StatCell('Joined', _date(scheme.startDate), light: true)),
-          Expanded(child: StatCell(flexible ? 'Min payment' : 'Monthly', _inr(scheme.monthlyAmount), light: true)),
-          Expanded(child: StatCell('Matures', _date(scheme.maturityDate), light: true, end: true)),
+          if (flexible)
+            Expanded(child: StatCell('Payments', '${s.paidMonths}', light: true))
+          else
+            Expanded(child: StatCell('Monthly', _inr(scheme.monthlyAmount), light: true)),
+          Expanded(
+              child: StatCell(flexible ? 'Plan ends' : 'Matures', _date(scheme.maturityDate), light: true, end: true)),
         ]),
       ]),
     );
@@ -176,8 +197,8 @@ class _SchemeDetailsViewState extends State<SchemeDetailsView> {
         const Padding(
           padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
           child: Text(
-            'Totals include the monthly interest. Interest is paid when the plan completes its 11 months '
-            'and is forfeited if it is closed early.',
+            'Each payment earns a bonus on the amount you pay, credited when the plan completes its 11 months. '
+            'The bonus is forfeited if the plan is closed early.',
             style: TextStyle(fontSize: 12.5, color: Kv.muted, height: 1.4),
           ),
         ),
@@ -193,12 +214,17 @@ class _SchemeDetailsViewState extends State<SchemeDetailsView> {
           child: ExcludeSemantics(
             child: RepaintBoundary(
                 key: _receiptKey,
-                child: _Receipt(
-                    inst: _receiptFor!,
-                    scheme: scheme,
-                    summary: s,
-                    userName: widget.userName,
-                    userPhone: widget.userPhone)),
+                child: SizedBox(
+                  width: 520,
+                  child: PaymentReceipt(
+                      inst: _receiptFor!,
+                      scheme: scheme,
+                      summary: s,
+                      flexible: flexible,
+                      config: widget.config,
+                      userName: widget.userName,
+                      userPhone: widget.userPhone),
+                )),
           ),
         ),
       ColoredBox(color: Kv.bg, child: content),
@@ -230,18 +256,29 @@ class _SchemeDetailsViewState extends State<SchemeDetailsView> {
           if (hasGrams && widget.flexible && runningGrams != null) 'total ${_grams(runningGrams)}',
         ],
         if (!isBonus && p.devidentAmount > 0 && p.amount > 0)
-          ['incl. ${(p.devidentAmount / p.amount * 100).round()}% interest ${_grams(p.devidentMaterialWeight)}'],
+          [
+            // Rupee bonus (2026-12); older rows were credited as grams and still show them.
+            '+${(p.devidentAmount / p.amount * 100).round()}% bonus ${_inr(p.devidentAmount)}'
+                '${p.devidentMaterialWeight > 0 ? ' (${_grams(p.devidentMaterialWeight)})' : ''}',
+          ],
         [if (p.id != null) 'Receipt ${p.id}'],
       ],
       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
         Text(_inr(isBonus ? p.devidentAmount : p.amount),
             style: TextStyle(fontWeight: FontWeight.w700, color: isBonus ? Kv.success : Kv.ink)),
         if (p.id != null)
-          IconButton(
-            tooltip: 'Download receipt for ${_monthLabel(inst)}',
-            visualDensity: VisualDensity.compact,
-            icon: const Icon(Icons.file_download_outlined, size: 20, color: Kv.muted),
-            onPressed: () => _printReceipt(inst),
+          PopupMenuButton<bool>(
+            tooltip: 'Receipt for ${_monthLabel(inst)}',
+            icon: const Icon(Icons.receipt_long_outlined, size: 20, color: Kv.muted),
+            onSelected: (share) => _printReceipt(inst, share: share),
+            itemBuilder: (_) => const [
+              PopupMenuItem(
+                  value: false,
+                  child: ListTile(leading: Icon(Icons.print_outlined), title: Text('Print receipt'), dense: true)),
+              PopupMenuItem(
+                  value: true,
+                  child: ListTile(leading: Icon(Icons.download_rounded), title: Text('Download PDF'), dense: true)),
+            ],
           ),
       ]),
     );
@@ -335,13 +372,24 @@ class _Row extends StatelessWidget {
       );
 }
 
-/// The printable receipt for one installment; black on white like the passbook.
-class _Receipt extends StatelessWidget {
-  const _Receipt(
-      {required this.inst, required this.scheme, required this.summary, this.userName, this.userPhone});
+/// The printable receipt for one payment, as a shop bill (letterhead, receipt no/date,
+/// received-from, itemised line, amount in words, signatory).
+class PaymentReceipt extends StatelessWidget {
+  const PaymentReceipt({
+    super.key,
+    required this.inst,
+    required this.scheme,
+    required this.summary,
+    this.flexible = false,
+    this.config = const InvoiceConfig(),
+    this.userName,
+    this.userPhone,
+  });
   final Installment inst;
   final SavingsEnrollment scheme;
   final SchemeSummary summary;
+  final bool flexible;
+  final InvoiceConfig config;
   final String? userName, userPhone;
 
   @override
@@ -349,55 +397,53 @@ class _Receipt extends StatelessWidget {
     final p = inst.payment;
     final bonus = inst.monthNumber == null;
     final metalName = scheme.isGold ? 'Gold' : 'Silver';
-    final rows = [
-      ('Receipt No', p.id ?? '—'),
-      ('Passbook No', scheme.passbookNumber ?? '—'),
-      ('Customer', userName ?? '—'),
-      ('Mobile', userPhone ?? '—'),
-      ('Plan', scheme.planName ?? scheme.schemeType),
-      ('Installment', bonus ? 'Bonus month' : 'Month ${inst.monthNumber} of ${summary.totalMonths}'),
-      ('Date', _date(p.paidAt)),
-      (bonus ? 'Bonus amount' : 'Amount', _inr(bonus ? p.devidentAmount : p.amount)),
-      if (summary.hasGrams) ...[
-        ('$metalName rate /g', _inr(bonus ? p.devidentMaterialRate : p.materialRate)),
-        ('$metalName credited', _grams(inst.grams)),
-      ],
-      ('Payment mode', bonus ? 'Bonus credit' : (p.method == 'CASH' ? 'Cash (in store)' : 'Online')),
-      if ((p.razorpayPaymentId ?? '').isNotEmpty) ('Transaction ID', p.razorpayPaymentId!),
-    ];
-    return DefaultTextStyle(
-      style: const TextStyle(fontFamily: 'Inter', color: Color(0xFF111827), fontSize: 14),
-      child: Container(
-        color: Colors.white,
-        padding: const EdgeInsets.all(24),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const ShopHeader(title: 'Payment Receipt'),
-          Table(
-            columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
-            children: [
-              for (final (k, v) in rows)
-                TableRow(
-                  decoration:
-                      const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE5E7EB)))),
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(0, 6, 16, 6),
-                      child: Text(k, style: const TextStyle(color: Color(0xFF4B5563))),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Text(v, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          const Text('This is a computer-generated receipt. No signature required. · KV Silver Zone',
-              textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Color(0xFF9CA3AF))),
-        ]),
+    final amount = bonus ? p.devidentAmount : p.amount;
+    final rate = bonus ? p.devidentMaterialRate : p.materialRate;
+    final installment = bonus
+        ? 'Bonus month'
+        : flexible
+            ? 'Payment ${inst.monthNumber}'
+            : 'Month ${inst.monthNumber} of ${summary.totalMonths}';
+    return BillPaper(config: config, title: 'Payment Receipt', children: [
+      BillMeta([
+        ('Receipt No', p.id ?? '—'),
+        ('Payment mode', bonus ? 'Bonus credit' : (p.method == 'CASH' ? 'Cash (in store)' : 'Online')),
+        if ((p.razorpayPaymentId ?? '').isNotEmpty) ('Transaction ID', p.razorpayPaymentId!),
+      ], [
+        ('Date', _date(p.paidAt)),
+      ]),
+      const SizedBox(height: 12),
+      BillBox(title: 'RECEIVED FROM', lines: [
+        userName ?? '—',
+        if ((userPhone ?? '').isNotEmpty) 'Ph: +91 $userPhone',
+        'Passbook: ${scheme.passbookNumber ?? '—'}',
+      ]),
+      const SizedBox(height: 14),
+      BillTable(
+        headers: summary.hasGrams
+            ? const ['DESCRIPTION', 'RATE /G', 'WEIGHT', 'AMOUNT']
+            : const ['DESCRIPTION', 'AMOUNT'],
+        flex: summary.hasGrams ? const [9, 4, 4, 4] : const [12, 5],
+        numeric: summary.hasGrams ? const {1, 2, 3} : const {1},
+        rows: [
+          [
+            '${scheme.displayName}\n$installment',
+            if (summary.hasGrams) ...[_inr(rate), '${_grams(inst.grams)} ${metalName.toLowerCase()}'],
+            _inr(amount),
+          ],
+        ],
       ),
-    );
+      if (flexible && !bonus && p.devidentAmount > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+              'Bonus earned on this payment: ${_inr(p.devidentAmount)} '
+              '(${(p.devidentAmount / p.amount * 100).round()}%), credited when the plan completes.',
+              style: const TextStyle(fontSize: 11.5, color: billGrey)),
+        ),
+      const SizedBox(height: 12),
+      BillTotals([(bonus ? 'Bonus credited' : 'Amount received', _inr(amount))]),
+      BillAmountInWords(amount),
+    ]);
   }
 }
-

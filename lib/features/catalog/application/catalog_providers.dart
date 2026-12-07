@@ -42,7 +42,7 @@ final featuredProductsProvider = FutureProvider<List<Product>>((ref) {
 
 /// `/offers` "Discounted Pieces": newest products that are on sale or carry an
 /// original price, first four (kv-ui Offers.tsx).
-final discountedProductsProvider = FutureProvider<List<Product>>((ref) async {
+final discountedProductsProvider = FutureProvider.autoDispose<List<Product>>((ref) async {
   final all = await ref
       .watch(catalogRepositoryProvider)
       .fetchProducts(const ProductFilters(), page: 1, limit: 1000);
@@ -50,11 +50,13 @@ final discountedProductsProvider = FutureProvider<List<Product>>((ref) async {
 });
 
 /// Products in one category ("Related Products" on the product page).
-final productsInCategoryProvider = FutureProvider.family<List<Product>, String>((ref, category) => ref
+final productsInCategoryProvider = FutureProvider.autoDispose.family<List<Product>, String>((ref, category) => ref
     .watch(catalogRepositoryProvider)
     .fetchProducts(ProductFilters(categories: [category]), page: 1, limit: 1000));
 
-final productProvider = FutureProvider.family<Product, String>((ref, id) {
+/// One product, re-fetched each time its page opens: the product carries the server's rate
+/// (`pricing.ratePerGram`), so a cached copy would keep yesterday's price after a rate change.
+final productProvider = FutureProvider.autoDispose.family<Product, String>((ref, id) {
   return ref.watch(catalogRepositoryProvider).fetchProduct(id);
 });
 
@@ -123,10 +125,11 @@ class ProductListController extends StateNotifier<ProductListState> {
     return refresh();
   }
 
-  Future<void> refresh() async {
+  /// [silent] keeps the current items on screen while the first page reloads (app resume).
+  Future<void> refresh({bool silent = false}) async {
     _page = 1;
     final request = ++_requestId;
-    state = const ProductListState(isLoadingFirstPage: true);
+    if (!silent) state = const ProductListState(isLoadingFirstPage: true);
 
     try {
       final items = await _repo.fetchProducts(_filters, page: 1, limit: _pageSize);

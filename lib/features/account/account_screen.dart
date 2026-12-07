@@ -160,7 +160,6 @@ class AccountScreen extends ConsumerWidget {
           const SizedBox(height: Kv.gap),
           MenuGroup(title: 'My account', children: [
             MenuRow(icon: Icons.receipt_long_outlined, title: 'My orders', onTap: () => go('/orders')),
-            MenuRow(icon: Icons.assignment_return_outlined, title: 'Returns', onTap: () => go('/returns')),
             MenuRow(icon: Icons.favorite_border_rounded, title: 'Wishlist', onTap: () => go('/wishlist')),
             MenuRow(
               icon: Icons.notifications_none_rounded,

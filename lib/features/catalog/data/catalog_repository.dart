@@ -196,6 +196,7 @@ class CatalogRepository {
         ratePerKg: _toDouble(e['ratePerKg']) ?? 0,
         purity: (e['purity'] ?? '').toString(),
         updatedBy: e['updatedBy'] as String?,
+        updatedAt: DateTime.tryParse((e['updatedAt'] ?? '').toString()),
       );
     }).toList(growable: false);
   }

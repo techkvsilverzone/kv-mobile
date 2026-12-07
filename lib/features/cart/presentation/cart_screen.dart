@@ -10,7 +10,7 @@ import '../application/cart_totals.dart';
 import '../data/models/cart_item.dart';
 import 'widgets/item_thumb.dart';
 
-/// Cart tab (kv-ui pages/Cart.tsx), including gift wrapping (charged server-side).
+/// Cart tab (kv-ui pages/Cart.tsx).
 class CartScreen extends ConsumerWidget {
   const CartScreen({super.key});
 
@@ -86,8 +86,6 @@ class CartScreen extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
           const SizedBox(height: 12),
-          const _GiftWrapCard(),
-          const SizedBox(height: Kv.gap),
           const _PriceSummary(),
           const SizedBox(height: 16),
           const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -109,12 +107,9 @@ class CartScreen extends ConsumerWidget {
   }
 }
 
-/// Display-only cart total: subtotal + GST (+ gift wrap). The server prices
-/// the charged amount at checkout.
-final _estimateProvider = Provider.autoDispose<double>((ref) =>
-    ref.watch(cartSubtotalProvider) +
-    ref.watch(cartGstProvider) +
-    (ref.watch(giftWrapProvider).enabled ? giftWrapFee : 0));
+/// Display-only cart total: subtotal + GST. The server prices the charged amount at checkout.
+final _estimateProvider =
+    Provider.autoDispose<double>((ref) => ref.watch(cartSubtotalProvider) + ref.watch(cartGstProvider));
 
 class _CartLine extends ConsumerWidget {
   const _CartLine({super.key, required this.item});
@@ -224,83 +219,12 @@ class _CartLine extends ConsumerWidget {
   }
 }
 
-/// Gift-box toggle and an optional message (web "Gifting Options").
-class _GiftWrapCard extends ConsumerStatefulWidget {
-  const _GiftWrapCard();
-
-  @override
-  ConsumerState<_GiftWrapCard> createState() => _GiftWrapCardState();
-}
-
-class _GiftWrapCardState extends ConsumerState<_GiftWrapCard> {
-  late final TextEditingController _msg;
-
-  @override
-  void initState() {
-    super.initState();
-    _msg = TextEditingController(text: ref.read(giftWrapProvider).message);
-  }
-
-  @override
-  void dispose() {
-    _msg.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final wrap = ref.watch(giftWrapProvider);
-    void set({bool? enabled, String? message}) => ref.read(giftWrapProvider.notifier).state =
-        GiftWrap(enabled: enabled ?? wrap.enabled, message: message ?? wrap.message);
-
-    return KvCard(
-      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(color: Kv.goldSoft, shape: BoxShape.circle),
-            child: const Icon(Icons.redeem_rounded, color: Kv.gold, size: 20),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Gift wrap', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15)),
-              Text('Signature gift box with ribbon · ${formatInr(giftWrapFee)}',
-                  style: const TextStyle(fontSize: 12, color: Kv.muted)),
-            ]),
-          ),
-          Switch(value: wrap.enabled, onChanged: (v) => set(enabled: v)),
-        ]),
-        if (wrap.enabled)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(0, 12, 6, 0),
-            child: TextField(
-              controller: _msg,
-              maxLength: 200,
-              maxLines: 3,
-              minLines: 2,
-              onChanged: (v) => set(message: v),
-              decoration: const InputDecoration(
-                labelText: 'Gift message (optional)',
-                hintText: 'We’ll print it on a card inside the box',
-                alignLabelWithHint: true,
-              ),
-            ),
-          ),
-      ]),
-    );
-  }
-}
-
 /// Price details. Display only — the server prices the charged amount at checkout.
 class _PriceSummary extends ConsumerWidget {
   const _PriceSummary();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final wrap = ref.watch(giftWrapProvider).enabled;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       const SectionHeader(title: 'Price details', padding: EdgeInsets.fromLTRB(4, 0, 4, 10)),
       KvCard(
@@ -309,7 +233,6 @@ class _PriceSummary extends ConsumerWidget {
             PriceLine.amount('Subtotal (before GST)', ref.watch(cartSubtotalProvider)),
             PriceLine.amount('GST (${percentLabel(ref.watch(cartGstPercentProvider))}%)', ref.watch(cartGstProvider)),
             const PriceLine('Delivery', 'At checkout', muted: true),
-            if (wrap) PriceLine.amount('Gift wrap', giftWrapFee),
           ],
           totalLabel: 'Total',
           total: ref.watch(_estimateProvider),

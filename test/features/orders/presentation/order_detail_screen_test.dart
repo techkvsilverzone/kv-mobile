@@ -39,11 +39,10 @@ void main() {
     expect(find.text('Total paid'), findsOneWidget);
     expect(find.text('₹1,279'), findsOneWidget);
     expect(find.text('Download invoice'), findsOneWidget);
-    expect(find.text('Request a return'), findsNothing);
   });
 
-  testWidgets('a delivered order offers a return', (tester) async {
+  testWidgets('a delivered order offers no return (returns are withdrawn)', (tester) async {
     await pump(tester, 'Delivered');
-    expect(find.text('Request a return'), findsOneWidget);
+    expect(find.text('Request a return'), findsNothing);
   });
 }

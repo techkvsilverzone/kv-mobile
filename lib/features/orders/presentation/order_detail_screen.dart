@@ -5,7 +5,6 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/ui/kv_ui.dart';
 import '../../cart/presentation/widgets/item_thumb.dart';
 import '../../checkout/presentation/widgets/price_details.dart';
-import '../../returns/request_return_dialog.dart';
 import '../data/models/order.dart';
 import '../data/order_repository.dart';
 import 'widgets/order_status_chip.dart';
@@ -209,13 +208,6 @@ class _OrderBody extends StatelessWidget {
             title: 'Download invoice',
             onTap: () => context.push('/orders/${order.id}/invoice'),
           ),
-          if (order.status == OrderStatus.delivered)
-            MenuRow(
-              icon: Icons.assignment_return_outlined,
-              title: 'Request a return',
-              subtitle: 'Damaged, wrong item or changed your mind',
-              onTap: () => openRequestReturn(context, order),
-            ),
           MenuRow(icon: Icons.support_agent_outlined, title: 'Need help?', onTap: () => context.push('/contact')),
           MenuRow(
             icon: Icons.mail_outline_rounded,

@@ -6,9 +6,9 @@ class SavingsInfoScreen extends StatelessWidget {
   const SavingsInfoScreen({super.key});
 
   static const _steps = [
-    ('Choose', 'Pick the Gold, Silver or Diwali plan and a monthly amount.'),
+    ('Choose', 'Pick the Gold, Silver or Deepavali plan and a monthly amount.'),
     ('Save', 'Pay each month online with Razorpay, or in cash at the shop.'),
-    ('Earn', 'Gold and Silver plans add a bonus month; the Diwali plan gives a festival hamper.'),
+    ('Earn', 'Gold and Silver plans add a bonus month; the Deepavali plan gives a festival hamper.'),
     ('Redeem', 'Exchange your savings for jewellery, coins or the hamper. Goods only, never cash.'),
   ];
 
@@ -20,7 +20,7 @@ class SavingsInfoScreen extends StatelessWidget {
     ('What if I need to stop early?',
         "You can exit any time before completing the scheme, but 10% of what you've paid is forfeited (plus the value of any gifts already received). The rest is redeemable as goods only, never as a cash refund."),
     ('How is the bonus calculated?',
-        "The Gold and Silver Purchase Plans credit one bonus month's value (in grams, at that day's rate) once you complete all 11 real installments. The Diwali scheme has no bonus month; you receive the festival hamper instead."),
+        "The Gold and Silver Purchase Plans credit one bonus month's value (in grams, at that day's rate) once you complete all 11 real installments. The Deepavali scheme has no bonus month; you receive the festival hamper instead."),
     ('Can I pay in cash instead of online?',
         'Yes. Visit the shop and our staff will record the cash payment on your passbook.'),
   ];

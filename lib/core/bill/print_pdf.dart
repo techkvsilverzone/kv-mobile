@@ -5,10 +5,12 @@ import 'package:flutter/rendering.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
+import '../ui/kv_ui.dart';
 
-/// Rasterises the RepaintBoundary under [boundary] and opens the system print sheet,
-/// slicing the image over as many A4 pages as it needs (the web's react-to-print).
-Future<void> printBoundary(BuildContext context, GlobalKey boundary, String name) async {
+/// Rasterises the RepaintBoundary under [boundary] into an A4 PDF, slicing the image over as many
+/// pages as it needs (the web's react-to-print). Opens the system print sheet, or with [share]
+/// the share/save sheet with the PDF named `<name>.pdf` (Download).
+Future<void> printBoundary(BuildContext context, GlobalKey boundary, String name, {bool share = false}) async {
   try {
     final render = boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
     // ~1600px wide whatever the on-screen width, so narrow receipts print sharp too.
@@ -36,11 +38,15 @@ Future<void> printBoundary(BuildContext context, GlobalKey boundary, String name
             pw.Align(alignment: pw.Alignment.topCenter, child: pw.Image(pw.MemoryImage(png), width: pageW)),
       ));
     }
-    await Printing.layoutPdf(name: name, onLayout: (_) => doc.save());
+    if (share) {
+      await Printing.sharePdf(bytes: await doc.save(), filename: '$name.pdf');
+    } else {
+      await Printing.layoutPdf(name: name, onLayout: (_) => doc.save());
+    }
   } catch (_) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Could not print. Please try again.')));
+      showKvToast(context, share ? 'Could not create the PDF' : 'Could not print',
+          message: 'Please try again.', error: true);
     }
   }
 }

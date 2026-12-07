@@ -12,7 +12,6 @@ const _subjects = {
   'order': 'Order Inquiry',
   'product': 'Product Question',
   'savings': 'Savings Scheme',
-  'return': 'Returns & Exchange',
   'other': 'Other',
 };
 

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kv_silver_mobile/features/savings/application/installment_payer.dart';
 import 'package:kv_silver_mobile/features/savings/data/savings_models.dart';
+import 'package:kv_silver_mobile/features/savings/presentation/plan_detail_screen.dart';
 import 'package:kv_silver_mobile/features/savings/presentation/savings_scheme_screen.dart';
 
 Map<String, dynamic> _pay(double amount, String paidAt,
@@ -77,5 +78,52 @@ void main() {
         before: before, after: after, isFlexible: true, paidAmount: 1250.5, razorpayPaymentId: 'pay_2');
     expect(t2, 'Payment Successful!');
     expect(b2, "₹1,250.5 recorded on your passbook. — 9.500g Silver credited at today's rate of ₹105/g.");
+  });
+
+  test('open-amount purchase plans: whole rupees from the plan minimum', () {
+    expect(validateOpenAmount('1000', 1000), isNull);
+    expect(validateOpenAmount('2750', 1000), isNull);
+    expect(validateOpenAmount('', 1000), 'Enter a monthly amount');
+    expect(validateOpenAmount('999', 1000), 'Minimum is ₹1,000 a month');
+    expect(validateOpenAmount('1500.50', 1000), 'Enter a whole rupee amount, no paise');
+    expect(validateOpenAmount('-5', 1000), 'Enter a whole rupee amount, no paise');
+
+    final plan = SchemePlan.fromJson(
+        {'_id': 'p', 'type': 'GOLD_11_1', 'name': 'Gold', 'durationMonths': 11, 'paymentMode': 'FIXED', 'monthlyAmounts': []});
+    expect(plan.hasOpenAmount, isTrue);
+    expect(plan.openAmountMin, 1000); // kv-api default when minPaymentAmount is null
+    expect(projectSavings(plan, 2750)?.totalPaid, 30250);
+  });
+
+  test('Deepavali tiers parse with their fixed benefits and poster', () {
+    final plan = SchemePlan.fromJson({
+      '_id': 'p', 'type': 'DIWALI', 'name': 'Deepavali', 'durationMonths': 11, 'paymentMode': 'FIXED',
+      'monthlyAmounts': [3000, 5000],
+      'tiers': [
+        {'amount': 3000, 'goldValue': 31500, 'silverGrams': 10, 'imageUrl': '/images/products/schemes/deepavali-3000.jpg'},
+        {'amount': 5000, 'goldValue': 52000, 'silverGrams': 20, 'imageUrl': null},
+      ],
+    });
+    expect(plan.hasOpenAmount, isFalse);
+    expect(plan.hasTierBenefits, isTrue);
+    expect(plan.tierFor(5000)?.goldValue, 52000);
+    expect(plan.tierFor(3000)?.imageUrl, '/images/products/schemes/deepavali-3000.jpg');
+    // Older servers send amounts only.
+    final old = SchemePlan.fromJson({'_id': 'p', 'type': 'SILVER_11_1', 'name': 'S', 'monthlyAmounts': [1000]});
+    expect(old.tiers.single.amount, 1000);
+    expect(old.hasTierBenefits, isFalse);
+  });
+
+  test('smart-plan bonus is the rupee sum of real payments', () {
+    final s = summarizeScheme(SavingsEnrollment.fromJson({
+      '_id': 's1', 'userId': 'u1', 'schemeType': 'GOLD_SMART', 'metal': 'GOLD', 'monthlyAmount': 100, 'duration': 11,
+      'startDate': '2026-01-01', 'status': 'Active', 'totalPaid': 3000, 'bonusAmount': 0,
+      'payments': [
+        {..._pay(1000, '2026-01-05'), 'devidentAmount': 70},
+        {..._pay(2000, '2026-02-05'), 'devidentAmount': 140},
+      ],
+    }));
+    expect(s.paidMonths, 2);
+    expect(s.bonusEarned, 210);
   });
 }

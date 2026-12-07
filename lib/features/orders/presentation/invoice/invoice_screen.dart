@@ -1,19 +1,14 @@
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pdf/pdf.dart';
-import 'package:pdf/widgets.dart' as pw;
-import 'package:printing/printing.dart';
 import '../../../../core/api/api_exception.dart';
 import '../../../../core/auth/auth_session.dart';
+import '../../../../core/bill/bill.dart';
+import '../../../../core/bill/print_pdf.dart';
 import '../../../../core/ui/kv_ui.dart';
 import '../../data/order_repository.dart';
 import 'invoice_view.dart';
 
-/// The order's tax invoice with a Download button, which opens the system
-/// print / save-as-PDF sheet — the app's counterpart of the web's
-/// "Download Invoice" (react-to-print).
+/// The order's tax invoice with Print (system print sheet) and Download (share/save the PDF).
 class InvoiceScreen extends ConsumerStatefulWidget {
   const InvoiceScreen({super.key, required this.orderId});
 
@@ -27,28 +22,10 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
   final _boundary = GlobalKey();
   bool _busy = false;
 
-  /// Rasterises the on-screen invoice into a single A4 page, so the PDF is
-  /// exactly what the customer sees.
-  Future<void> _download(String fileName) async {
+  Future<void> _output(String number, {required bool share}) async {
     setState(() => _busy = true);
-    try {
-      final render = _boundary.currentContext!.findRenderObject()! as RenderRepaintBoundary;
-      final image = await render.toImage(pixelRatio: 3);
-      final png = (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
-      final doc = pw.Document()
-        ..addPage(pw.Page(
-          pageFormat: PdfPageFormat.a4,
-          margin: const pw.EdgeInsets.all(24),
-          build: (_) => pw.Center(child: pw.Image(pw.MemoryImage(png), fit: pw.BoxFit.contain)),
-        ));
-      await Printing.layoutPdf(name: fileName, onLayout: (_) => doc.save());
-    } catch (_) {
-      if (mounted) {
-        showKvToast(context, 'Could not create the invoice', message: 'Please try again.', error: true);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
+    await printBoundary(context, _boundary, 'invoice-$number', share: share);
+    if (mounted) setState(() => _busy = false);
   }
 
   @override
@@ -93,22 +70,16 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
-            const Text('Download saves a PDF or opens your printer.',
-                textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: Kv.subtle)),
           ],
         ),
       ),
       bottomNavigationBar: o == null
           ? null
           : BottomActionBar(
-              action: FilledButton.icon(
-                onPressed: _busy ? null : () => _download('KV-Silver-Zone-Invoice'),
-                style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
-                icon: _busy
-                    ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.download_rounded, size: 18),
-                label: const Text('Download invoice'),
+              action: BillActions(
+                busy: _busy,
+                onPrint: () => _output(invoiceNumberOf(o), share: false),
+                onDownload: () => _output(invoiceNumberOf(o), share: true),
               ),
             ),
     );

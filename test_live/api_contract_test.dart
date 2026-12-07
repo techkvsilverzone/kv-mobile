@@ -9,8 +9,7 @@ import 'package:kv_silver_mobile/features/catalog/data/catalog_repository.dart';
 import 'package:kv_silver_mobile/features/checkout/data/checkout_repository.dart';
 import 'package:kv_silver_mobile/features/delivery/delivery_check.dart';
 import 'package:kv_silver_mobile/features/gift_vouchers/gift_vouchers_screen.dart';
-import 'package:kv_silver_mobile/features/orders/presentation/invoice/invoice_view.dart';
-import 'package:kv_silver_mobile/features/returns/returns.dart';
+import 'package:kv_silver_mobile/core/bill/bill.dart';
 import 'package:kv_silver_mobile/features/reviews/reviews.dart';
 import 'package:kv_silver_mobile/features/savings/data/savings_repository.dart';
 import 'package:kv_silver_mobile/features/store_config/store_config.dart';
@@ -49,13 +48,12 @@ void main() {
       expect(cfg.chennai, greaterThanOrEqualTo(0));
     });
 
-    test('store config, scheme plans, gift vouchers, invoice config, return policy', () async {
+    test('store config, scheme plans, gift vouchers, invoice config', () async {
       final cfg = StoreConfig.fromJson((await api.get('/store-config') as Map).cast<String, dynamic>());
       expect(cfg.theme, isNotNull);
       await SavingsRepository(api).fetchPlans();
       parseGiftVouchers(await api.get('/gift-vouchers'));
       expect(InvoiceConfig.fromJson(await api.get('/invoice-config')).companyName, isNotEmpty);
-      await ReturnsRepository(api).fetchClaimWindowHours();
       await api.get('/stall-config');
     });
 
@@ -82,7 +80,7 @@ void main() {
       ('get', '/wishlist'), ('post', '/wishlist/items'), ('delete', '/wishlist/items/1'),
       ('get', '/orders/me'), ('get', '/orders/1'), ('post', '/orders/1/resend-confirmation'),
       ('post', '/payments/create-order'), ('post', '/payments/verify'), ('post', '/coupons/apply'),
-      ('get', '/returns/me'), ('post', '/returns'), ('post', '/products/1/reviews'),
+      ('post', '/products/1/reviews'),
       ('get', '/savings/my-schemes'), ('get', '/savings/passbook/X'), ('post', '/savings/enroll'),
       ('post', '/savings/enroll/request-otp'), ('post', '/savings/1/pay/create-order'), ('post', '/savings/1/pay/verify'),
     ];

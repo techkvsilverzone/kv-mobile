@@ -137,7 +137,7 @@ class AppTheme {
         focusedErrorBorder: inputBorder.copyWith(borderSide: const BorderSide(color: Kv.danger, width: 1.6)),
         labelStyle: const TextStyle(color: Kv.muted),
         floatingLabelStyle: const TextStyle(color: Kv.blue, fontWeight: FontWeight.w500),
-        hintStyle: const TextStyle(color: Kv.subtle),
+        hintStyle: const TextStyle(color: Kv.hint, fontStyle: FontStyle.italic),
         prefixIconColor: Kv.muted,
       ),
       chipTheme: ChipThemeData(

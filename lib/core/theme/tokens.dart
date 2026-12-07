@@ -11,6 +11,9 @@ abstract final class Kv {
   static const line = Color(0xFFE7E9EE);
   static const muted = Color(0xFF6B7280);
   static const subtle = Color(0xFF9AA1AC);
+
+  /// Field placeholders: lighter than [subtle] so a hint never reads as a typed value.
+  static const hint = Color(0xFFB8BEC7);
   static const success = Color(0xFF15803D);
   static const successSoft = Color(0xFFE8F5EC);
   static const warning = Color(0xFFB45309);

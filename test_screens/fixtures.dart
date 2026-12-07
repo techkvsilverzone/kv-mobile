@@ -67,18 +67,49 @@ Order sampleOrder(int i, {String status = 'Shipped'}) => Order.fromJson({
       },
     });
 
-SchemePlan samplePlan(int i) => SchemePlan.fromJson({
-      '_id': 'plan$i',
-      'type': ['SILVER_11_1', 'GOLD_11_1', 'SILVER_SMART'][i % 3],
-      'name': ['Silver Purchase Plan', 'Gold Purchase Plan', 'KV Smart Purchase Plan'][i % 3],
-      'description': 'Pay monthly for 11 months; we add the 12th month free, credited in grams.',
-      'metal': i == 1 ? 'GOLD' : 'SILVER',
-      'durationMonths': 11,
-      'bonusMonths': i == 2 ? 0 : 1,
-      'paymentMode': i == 2 ? 'FLEXIBLE' : 'FIXED',
-      'monthlyAmounts': [1000, 2000, 5000],
-      'minPaymentAmount': 500,
-      if (i % 3 == 2) 'monthlyInterestPercent': [7, 7, 6, 6, 5, 4, 4, 3, 3, 2, 1],
+/// The live catalogue (2026-12): open-amount purchase plans, the two Smart plans, Deepavali tiers.
+SchemePlan samplePlan(int i) => SchemePlan.fromJson(const [
+      {
+        '_id': 'plan0', 'type': 'SILVER_11_1', 'name': 'Silver Purchase Plan', 'metal': 'SILVER',
+        'description': 'Pay monthly for 11 months; we add the 12th month free, credited in grams.',
+        'durationMonths': 11, 'bonusMonths': 1, 'paymentMode': 'FIXED', 'monthlyAmounts': [], 'minPaymentAmount': 1000,
+      },
+      {
+        '_id': 'plan1', 'type': 'GOLD_11_1', 'name': 'Gold Purchase Plan', 'metal': 'GOLD',
+        'description': 'Pay monthly for 11 months; we add the 12th month free, credited in grams.',
+        'durationMonths': 11, 'bonusMonths': 1, 'paymentMode': 'FIXED', 'monthlyAmounts': [], 'minPaymentAmount': 1000,
+      },
+      {
+        '_id': 'plan2', 'type': 'SILVER_SMART', 'name': 'KV Silver Smart Plan', 'metal': 'SILVER',
+        'description': 'Pay any amount, any time, as often as you like — for 11 months from enrollment.',
+        'durationMonths': 11, 'bonusMonths': 0, 'paymentMode': 'FLEXIBLE', 'monthlyAmounts': [], 'minPaymentAmount': 500,
+        'monthlyInterestPercent': [7, 7, 6, 6, 5, 4, 4, 3, 3, 2, 1],
+      },
+      {
+        '_id': 'plan3', 'type': 'GOLD_SMART', 'name': 'KV Gold Smart Plan', 'metal': 'GOLD',
+        'description': 'Pay any amount, any time, for 11 months. Every payment earns a bonus on the amount paid, '
+            'credited when the plan completes.',
+        'durationMonths': 11, 'bonusMonths': 0, 'paymentMode': 'FLEXIBLE', 'monthlyAmounts': [], 'minPaymentAmount': 100,
+        'monthlyInterestPercent': [7, 7, 6, 6, 5, 4, 4, 3, 3, 2, 1],
+      },
+    ][i]);
+
+/// Deepavali Grand Savings Scheme 2027. [poster] supplies each tier's image (a data URI in the
+/// screenshots, which have no network; the API sends a server path).
+SchemePlan deepavaliPlan({String Function(int amount)? poster}) => SchemePlan.fromJson({
+      '_id': 'plan4', 'type': 'DIWALI', 'name': 'Deepavali Grand Savings Scheme 2027',
+      'description': 'Pay a fixed amount every month for 11 months. On Deepavali, receive gold worth a fixed amount, '
+          'a silver coin, sweets & snacks, crackers and one gift of your choice.',
+      'durationMonths': 11, 'bonusMonths': 0, 'paymentMode': 'FIXED',
+      'monthlyAmounts': [3000, 5000, 10000, 15000],
+      'tiers': [
+        for (final (amount, gold, silver) in const [(3000, 31500, 10), (5000, 52000, 20), (10000, 104000, 40), (15000, 156000, 60)])
+          {
+            'amount': amount, 'goldValue': gold, 'silverGrams': silver,
+            'imageUrl': poster?.call(amount) ?? '/images/products/schemes/deepavali-$amount.jpg',
+          },
+      ],
+      'hamper': {'gifts': ['Sweets & Snacks', 'Crackers', 'Gift (any one)']},
     });
 
 SavingsEnrollment sampleScheme() => SavingsEnrollment.fromJson({

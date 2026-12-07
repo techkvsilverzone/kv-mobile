@@ -34,7 +34,7 @@ const _campaigns = [
   ),
   _Campaign(
     'Savings scheme rewards',
-    "Join a Gold, Silver or Diwali savings plan and lock in that day's rate on every instalment.",
+    "Join a Gold, Silver or Deepavali savings plan and lock in that day's rate on every instalment.",
     'Savings',
     PillTone.success,
     Icons.savings_outlined,

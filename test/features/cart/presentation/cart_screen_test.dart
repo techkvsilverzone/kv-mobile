@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kv_silver_mobile/features/checkout/data/checkout_repository.dart';
 import 'package:kv_silver_mobile/features/cart/application/cart_controller.dart';
 import 'package:kv_silver_mobile/features/cart/presentation/cart_screen.dart';
 import 'package:kv_silver_mobile/features/catalog/application/catalog_providers.dart';
@@ -60,21 +59,10 @@ void main() {
     expect(find.text('Checkout'), findsOneWidget);
   });
 
-  testWidgets('gift wrapping adds the fee line and a message field', (tester) async {
+  testWidgets('gift wrap is withdrawn: no toggle and no fee line', (tester) async {
     await pumpCart(tester, (c) => c.add(_product(), unitPrice: 1000));
-    expect(find.text('Gift message (optional)'), findsNothing);
-
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Gift message (optional)'), findsOneWidget);
-    expect(find.text('Gift wrap'), findsNWidgets(2)); // card title + summary line
-    expect(find.text('₹1,129'), findsNWidgets(2)); // 1,000 + 30 GST + 99, summary + bar
-  });
-
-  test('checkout sends gift wrap as the API expects', () {
-    expect(const GiftWrapChoice('  Happy Diwali ').toJson(), {'giftWrap': true, 'giftMessage': 'Happy Diwali'});
-    expect(const GiftWrapChoice('').toJson(), {'giftWrap': true});
+    expect(find.byType(Switch), findsNothing);
+    expect(find.textContaining('Gift wrap'), findsNothing);
   });
 
   testWidgets('an out-of-stock line blocks checkout', (tester) async {

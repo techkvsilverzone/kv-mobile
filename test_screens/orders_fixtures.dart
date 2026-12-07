@@ -1,4 +1,4 @@
-// Fakes for the cart / checkout / orders / returns screenshots.
+// Fakes for the cart / checkout / orders screenshots.
 import 'package:kv_silver_mobile/features/auth/data/address_repository.dart';
 import 'package:kv_silver_mobile/features/auth/data/models/address.dart';
 import 'package:kv_silver_mobile/features/cart/application/cart_controller.dart';
@@ -7,7 +7,6 @@ import 'package:kv_silver_mobile/features/cart/data/models/cart_item.dart';
 import 'package:kv_silver_mobile/features/checkout/data/checkout_repository.dart';
 import 'package:kv_silver_mobile/features/checkout/data/models/checkout_breakdown.dart';
 import 'package:kv_silver_mobile/features/orders/data/models/order.dart';
-import 'package:kv_silver_mobile/features/returns/returns.dart';
 import 'fixtures.dart';
 
 class FakeCartRepo implements CartRepository {
@@ -67,9 +66,7 @@ Order deliveredOrder() => Order.fromJson({
       'deliveryFee': 150,
       'couponDiscount': 120,
       'couponCode': 'DIWALI5',
-      'giftWrapFee': 99,
-      'giftMessage': 'Happy Diwali, Amma!',
-      'totalAmount': 5079.7,
+      'totalAmount': 4980.7,
       'createdAt': '2026-10-20T10:30:00Z',
       'deliveredAt': '2026-10-25T15:00:00Z',
       'shippingAddress': {
@@ -77,40 +74,6 @@ Order deliveredOrder() => Order.fromJson({
         'pincode': '600017', 'phone': '9876543210'
       },
     });
-
-final sampleReturns = [
-  ReturnRequest.fromJson({
-    'id': 'r00000a1b2c3', 'orderId': '67200000000009', 'reason': 'Received a damaged anklet clasp',
-    'status': 'Pending', 'refundAmount': 2450, 'faultType': 'kv_fault', 'videoStatus': 'awaiting',
-    'videoReferenceCode': 'KV-7Q4M', 'createdAt': '2026-10-26T09:00:00Z',
-  }),
-  ReturnRequest.fromJson({
-    'id': 'r00000d4e5f6', 'orderId': '67200000000005', 'reason': 'Size too small for my wrist',
-    'status': 'Approved', 'refundAmount': 0, 'faultType': 'customer_preference', 'videoStatus': 'not_required',
-    'createdAt': '2026-10-12T09:00:00Z',
-  }),
-  ReturnRequest.fromJson({
-    'id': 'r00000g7h8i9', 'orderId': '67200000000003', 'reason': 'Wrong design delivered',
-    'status': 'Completed', 'refundAmount': 1180, 'faultType': 'kv_fault', 'videoStatus': 'received',
-    'createdAt': '2026-09-30T09:00:00Z',
-  }),
-];
-
-class FakeReturnsRepo implements ReturnsRepository {
-  @override
-  Future<List<ReturnRequest>> fetchMine() async => sampleReturns;
-  @override
-  Future<int?> fetchClaimWindowHours() async => 48;
-  @override
-  Future<VideoInstructions?> create({
-    required String orderId,
-    required bool kvFault,
-    required String reason,
-    required String description,
-    required List<ReturnItemInput> items,
-  }) async =>
-      kvFault ? const VideoInstructions('+91 88256 49680', 'KV-7Q4M', 48) : null;
-}
 
 class FakeCheckoutRepo implements CheckoutRepository {
   @override
@@ -123,13 +86,12 @@ class FakeCheckoutRepo implements CheckoutRepository {
     required List<CartItem> items,
     required Address address,
     String? couponCode,
-    GiftWrapChoice? giftWrap,
   }) async =>
       RazorpayOrderDraft.fromJson({
-        'id': 'order_X', 'amount': 625480, 'currency': 'INR',
+        'id': 'order_X', 'amount': 615580, 'currency': 'INR',
         'breakdown': {
           'subtotal': 5860, 'taxableSubtotal': 4860, 'discount': 0, 'gstPercent': 3, 'taxAmount': 145.8,
-          'deliveryFee': 150, 'giftWrapFee': 99, 'grandTotal': 6254.8, 'deliveryZone': 'chennai',
+          'deliveryFee': 150, 'giftWrapFee': 0, 'grandTotal': 6155.8, 'deliveryZone': 'chennai',
         },
       });
   @override
@@ -140,7 +102,6 @@ class FakeCheckoutRepo implements CheckoutRepository {
     required List<CartItem> items,
     required Address address,
     String? couponCode,
-    GiftWrapChoice? giftWrap,
   }) async =>
       'o1';
 }

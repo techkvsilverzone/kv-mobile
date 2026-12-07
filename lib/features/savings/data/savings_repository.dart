@@ -102,7 +102,8 @@ final mySchemesProvider = FutureProvider<List<SavingsEnrollment>>(
 final passbookProvider = FutureProvider.family<SavingsEnrollment, String>(
     (ref, number) => ref.watch(savingsRepositoryProvider).fetchByPassbook(number));
 
-/// Whether a scheme type's plan is FLEXIBLE (the web looks this up in the catalogue).
+/// Whether a scheme type's plan is FLEXIBLE (the web looks this up in the catalogue). Until the
+/// catalogue loads (or for a retired plan), both Smart types count as flexible.
 final isFlexibleTypeProvider = Provider.family<bool, String>((ref, type) =>
     ref.watch(schemePlansProvider).valueOrNull?.where((p) => p.type == type).firstOrNull?.isFlexible ??
-    false);
+    type.endsWith('_SMART'));
