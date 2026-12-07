@@ -45,7 +45,9 @@ fetch. The default `10.0.2.2` is the Android emulator's alias for the host's `lo
 simulator needs `http://localhost:5000/api/v1` passed explicitly.
 
 Package name is `kv_silver_mobile` (underscores — Dart identifiers can't contain hyphens) while the
-repo directory keeps the hyphen. Bundle/application ID: `com.kvsilverzone.kv_silver_mobile`.
+repo directory keeps the hyphen. Android application ID: `com.kvsilverzone.mobile` (fixed by the
+Play listing; the Kotlin namespace stays `com.kvsilverzone.kv_silver_mobile`). iOS bundle ID is unchanged.
+Release builds sign with the Play upload key via `android/key.properties` (gitignored; see `kv-play/PLAY_STORE.md`).
 
 
 ## Design (2026-10-31 redesign)
