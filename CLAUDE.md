@@ -47,7 +47,8 @@ simulator needs `http://localhost:5000/api/v1` passed explicitly.
 Package name is `kv_silver_mobile` (underscores — Dart identifiers can't contain hyphens) while the
 repo directory keeps the hyphen. Android application ID: `com.kvsilverzone.mobile` (fixed by the
 Play listing; the Kotlin namespace stays `com.kvsilverzone.kv_silver_mobile`). iOS bundle ID is unchanged.
-Release builds sign with the Play upload key via `android/key.properties` (gitignored; see `kv-play/PLAY_STORE.md`).
+Release builds sign with the Play upload key via `android/key.properties` and `android/signing/upload-keystore.jks` (both gitignored;
+back them up off this laptop, every Play update must be signed with this key).
 
 
 ## Design (2026-10-31 redesign)

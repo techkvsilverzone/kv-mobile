@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/auth/auth_session.dart';
@@ -166,13 +167,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     prefixIcon: Icon(Icons.phone_iphone_rounded),
                     prefixText: '+91  ',
                   ),
-                  // Optional on the profile, unlike the address form.
-                  validator: validateOptionalPhone,
+                  validator: validatePhone,
                 ),
               ]),
             ),
             const SizedBox(height: Kv.gap),
-            const _Caption('Special dates', note: "We'll send you something special."),
+            const _Caption('Special dates'),
             KvCard(
               padding: EdgeInsets.zero,
               child: Column(children: [
@@ -195,6 +195,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ]),
             ),
+            if (user.referralCode != null) ...[
+              const SizedBox(height: Kv.gap),
+              const _Caption('Refer a friend'),
+              KvCard(
+                child: Row(children: [
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(user.referralCode!,
+                          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
+                      const SizedBox(height: 2),
+                      const Text('Friends who sign up with your code or link are linked to you.',
+                          style: TextStyle(color: Kv.muted, fontSize: 12)),
+                    ]),
+                  ),
+                  TextButton.icon(
+                    icon: const Icon(Icons.copy_rounded, size: 18),
+                    label: const Text('Copy link'),
+                    onPressed: () async {
+                      await Clipboard.setData(
+                          ClipboardData(text: 'https://kvsilverzone.com/signup?ref=${user.referralCode}'));
+                      if (context.mounted) showKvToast(context, 'Referral link copied');
+                    },
+                  ),
+                ]),
+              ),
+            ],
           ]),
         ),
       ),
@@ -203,9 +229,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 }
 
 class _Caption extends StatelessWidget {
-  const _Caption(this.text, {this.note});
+  const _Caption(this.text);
   final String text;
-  final String? note;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -213,10 +238,6 @@ class _Caption extends StatelessWidget {
         child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
           Text(text.toUpperCase(),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, letterSpacing: 0.8, color: Kv.muted)),
-          if (note != null) ...[
-            const Spacer(),
-            Text(note!, style: const TextStyle(fontSize: 12, color: Kv.subtle)),
-          ],
         ]),
       );
 }

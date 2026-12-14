@@ -51,6 +51,7 @@ class PassbookView extends StatelessWidget {
     this.userAddress,
     this.config = const InvoiceConfig(),
     this.flexible = false,
+    this.asOf,
   });
 
   final SavingsEnrollment scheme;
@@ -62,9 +63,20 @@ class PassbookView extends StatelessWidget {
   /// Smart plans have a minimum payment, not a monthly amount.
   final bool flexible;
 
+  /// When the statement is produced (printed on it); now unless a test pins it.
+  final DateTime? asOf;
+
   @override
   Widget build(BuildContext context) {
     return BillPaper(config: config, title: 'Passbook', children: [
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(
+          'Statement as on ${DateFormat('dd MMM yyyy, h:mm a').format(asOf ?? DateTime.now())}',
+          textAlign: TextAlign.right,
+          style: const TextStyle(color: _gray500, fontSize: 11),
+        ),
+      ),
       _customerDetails(),
       ...(scheme.schemeType == 'DIWALI' ? _diwali() : _ledger()),
       BillAmountInWords(scheme.totalPaid),

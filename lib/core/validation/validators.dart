@@ -67,12 +67,15 @@ String? validatePhone(String? value) {
   return null;
 }
 
-/// Profile's phone field is optional — blank is accepted, but a non-blank value
-/// must still be a valid Indian mobile.
-String? validateOptionalPhone(String? value) {
+
+/// A customer's referral code: KV followed by their account number (e.g. KV80).
+bool isReferralCode(String value) => RegExp(r'^KV\d{1,18}$', caseSensitive: false).hasMatch(value.trim());
+
+/// Optional "Referred by": blank, a referral code, or a valid mobile.
+String? validateReferral(String? value) {
   final v = (value ?? '').trim();
-  if (v.isEmpty) return null;
-  return validatePhone(v);
+  if (v.isEmpty || isReferralCode(v)) return null;
+  return _indianMobile.hasMatch(normalizePhone(v)) ? null : 'Enter a referral code (like KV12) or a 10-digit mobile number';
 }
 
 String? validatePincode(String? value) {

@@ -7,7 +7,7 @@ const storeAddress = '14, Rajaram St, Gnanamoorthy Nagar Extension, Town Plannin
 const storePhone = '(+91) 88256 49680';
 const storeEmail = 'kvszchennai@gmail.com';
 
-/// Call / WhatsApp / Email as three equal tiles.
+/// Call / Email as equal tiles (WhatsApp live chat removed at the owner's request, 2026-12-14).
 class StoreActions extends StatelessWidget {
   const StoreActions({super.key});
 
@@ -33,8 +33,6 @@ class StoreActions extends StatelessWidget {
         );
     return Row(children: [
       tile(Icons.call_outlined, 'Call', '10 AM – 8 PM', Kv.blueSoft, Kv.blue, storePhoneUri),
-      const SizedBox(width: 10),
-      tile(Icons.chat_outlined, 'WhatsApp', 'Live chat', Kv.successSoft, Kv.success, storeWhatsAppUri),
       const SizedBox(width: 10),
       tile(Icons.mail_outline_rounded, 'Email', 'Within 24 h', Kv.goldSoft, Kv.gold, storeEmailUri),
     ]);

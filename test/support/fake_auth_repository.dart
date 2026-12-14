@@ -28,6 +28,8 @@ class FakeAuthRepository implements AuthRepository {
 
   String? lastOtpPhone;
   String? lastSignupPhone;
+  String? lastReferralCode;
+  String? lastReferredByPhone;
 
   int getMeCalls = 0;
   int logoutCalls = 0;
@@ -53,8 +55,12 @@ class FakeAuthRepository implements AuthRepository {
     required String password,
     required String phone,
     bool stallEvent = false,
+    String? referralCode,
+    String? referredByPhone,
   }) async {
     lastSignupPhone = phone;
+    lastReferralCode = referralCode;
+    lastReferredByPhone = referredByPhone;
     return AuthResult(
       user: user ??= buildUser(name: name, email: email, phone: phone),
       token: 'token-signup',

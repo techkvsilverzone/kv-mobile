@@ -152,7 +152,7 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
       if (plan.isFlexible)
         (Icons.event_available_outlined, 'Pay as often as you like within ${plan.durationMonths} months.')
       else ...[
-        (Icons.event_available_outlined, 'One payment per calendar month, by the 10th.'),
+        (Icons.event_available_outlined, 'One payment per calendar month, on or before the 10th.'),
         (Icons.update_rounded, 'A missed month moves your maturity date out by a month.'),
       ],
       (Icons.logout_rounded, 'Exit early and 10% of what you paid is forfeited; the rest is redeemable as goods.'),
@@ -352,6 +352,31 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
             ]),
           ),
         ],
+
+        // Owner's must-read before enrolling: when the savings can be turned into products.
+        const SizedBox(height: Kv.gap),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Kv.warningSoft,
+            border: Border.all(color: Kv.warning, width: 1.5),
+            borderRadius: Kv.smallRadius,
+          ),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Icon(Icons.info_outline_rounded, color: Kv.warning),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                plan.metal != null
+                    ? 'Your ${metalName.toLowerCase()} can be taken as jewellery or articles only after you complete '
+                        'all ${plan.durationMonths} months, plus a 1-month waiting period.'
+                    : 'Products from the Deepavali scheme can be bought only at Deepavali. '
+                        'Pay each month on or before the 10th.',
+                style: const TextStyle(fontWeight: FontWeight.w600, height: 1.4),
+              ),
+            ),
+          ]),
+        ),
 
         // Rules
         const SizedBox(height: Kv.gap),

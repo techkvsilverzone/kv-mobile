@@ -23,7 +23,10 @@ final stallActiveProvider = FutureProvider<bool>((ref) async {
 });
 
 class SignupScreen extends ConsumerStatefulWidget {
-  const SignupScreen({super.key, this.initialPhone, this.stallLink = false});
+  const SignupScreen({super.key, this.initialPhone, this.stallLink = false, this.referral});
+
+  /// A referral code from a shared link (`?ref=KV12`).
+  final String? referral;
 
   /// Pre-fills the mobile field when the user arrives from a "not registered" login attempt.
   final String? initialPhone;
@@ -41,6 +44,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   late final _phoneCtrl = TextEditingController(text: widget.initialPhone);
+  late final _referralCtrl = TextEditingController(text: widget.referral);
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
 
@@ -55,6 +59,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _phoneCtrl.dispose();
+    _referralCtrl.dispose();
     _passwordCtrl.dispose();
     _confirmCtrl.dispose();
     _termsTap.dispose();
@@ -74,6 +79,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           phone: _phoneCtrl.text,
           password: _passwordCtrl.text,
           stallEvent: _stallActive,
+          referral: _referralCtrl.text,
         );
     if (!mounted) return;
 
@@ -195,10 +201,23 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             controller: _confirmCtrl,
             enabled: !busy,
             obscureText: _obscure,
-            textInputAction: TextInputAction.done,
+            textInputAction: TextInputAction.next,
             decoration:
                 const InputDecoration(labelText: 'Confirm password', prefixIcon: Icon(Icons.lock_outline_rounded)),
             validator: (v) => validateConfirmPassword(v, _passwordCtrl.text),
+          ),
+          gap,
+          TextFormField(
+            controller: _referralCtrl,
+            enabled: !busy,
+            textCapitalization: TextCapitalization.characters,
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'Referred by (optional)',
+              hintText: 'Referral code or mobile number',
+              prefixIcon: Icon(Icons.group_add_outlined),
+            ),
+            validator: validateReferral,
           ),
           const SizedBox(height: 12),
           InkWell(

@@ -20,7 +20,7 @@ class SavingsInfoScreen extends StatelessWidget {
     ('What if I need to stop early?',
         "You can exit any time before completing the scheme, but 10% of what you've paid is forfeited (plus the value of any gifts already received). The rest is redeemable as goods only, never as a cash refund."),
     ('How is the bonus calculated?',
-        "The Gold and Silver Purchase Plans credit one bonus month's value (in grams, at that day's rate) once you complete all 11 real installments. The Deepavali scheme has no bonus month; you receive the festival hamper instead."),
+        "In the KV Gold and Silver Smart Plans, every payment earns a bonus: a % of the amount paid, added as gold or silver depending on your plan. For example, pay ₹100 in your first month and 7% (₹7) is added as silver or gold. The % depends on the month you pay in (7% in months 1–2, down to 1% in month 11), and the bonus is credited when the plan completes. The Gold and Silver Purchase Plans credit one bonus month's value (in grams, at that day's rate) once you complete all 11 installments. The Deepavali scheme has no bonus month; you receive the festival hamper instead."),
     ('Can I pay in cash instead of online?',
         'Yes. Visit the shop and our staff will record the cash payment on your passbook.'),
   ];

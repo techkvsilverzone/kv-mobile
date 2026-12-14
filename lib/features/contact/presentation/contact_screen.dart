@@ -10,6 +10,7 @@ import '../data/contact_repository.dart';
 /// the label) is what gets sent.
 const _subjects = {
   'order': 'Order Inquiry',
+  'customize': 'Customize Product',
   'product': 'Product Question',
   'savings': 'Savings Scheme',
   'other': 'Other',
@@ -48,13 +49,13 @@ class _ContactScreenState extends ConsumerState<ContactScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _submitting = true);
     try {
-      // Same body as the web: values are sent untrimmed and phone is validated
-      // but not sent (the endpoint has no phone field).
+      // Same body as the web; the server shows the subject's label in the shop's email.
       await ref.read(contactRepositoryProvider).sendEnquiry({
         'name': _name.text,
         'email': _email.text,
         'subject': _subject ?? 'General Enquiry',
         'message': _message.text,
+        'phone': normalizePhone(_phone.text),
       });
       if (mounted) showKvToast(context, 'Message sent', message: 'Our team will get back to you within 24 hours.');
       _name.clear();

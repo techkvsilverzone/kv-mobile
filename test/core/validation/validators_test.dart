@@ -39,14 +39,17 @@ void main() {
     });
   });
 
-  group('validateOptionalPhone', () {
-    test('accepts blank because the profile phone is optional', () {
-      expect(validateOptionalPhone(''), isNull);
-      expect(validateOptionalPhone(null), isNull);
+  group('validateReferral', () {
+    test('accepts blank, a referral code or a mobile', () {
+      expect(validateReferral(''), isNull);
+      expect(validateReferral(null), isNull);
+      expect(validateReferral('kv80'), isNull);
+      expect(validateReferral('+91 98765 43210'), isNull);
     });
 
-    test('still rejects a malformed non-blank number', () {
-      expect(validateOptionalPhone('12345'), 'Enter a valid 10-digit Indian mobile number');
+    test('rejects anything else', () {
+      expect(validateReferral('KVX'), isNotNull);
+      expect(validateReferral('12345'), isNotNull);
     });
   });
 

@@ -99,11 +99,15 @@ void main() {
     expect(repo.lastSignupPhone, isNull);
 
     await tester.enterText(find.widgetWithText(TextFormField, 'Mobile number'), '081908 58375');
+    await tester.enterText(find.widgetWithText(TextFormField, 'Referred by (optional)'), 'kv80');
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
     expect(repo.lastSignupPhone, '8190858375');
+    // A referral code goes as referralCode; a mobile would go as referredByPhone.
+    expect(repo.lastReferralCode, 'KV80');
+    expect(repo.lastReferredByPhone, isNull);
   });
 
   testWidgets('signing in on a login screen opened over Home closes it and returns to Home', (tester) async {

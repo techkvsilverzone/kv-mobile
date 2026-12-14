@@ -19,6 +19,7 @@ class User {
     this.isActive = true,
     this.dateOfBirth,
     this.anniversaryDate,
+    this.referralCode,
   });
 
   final String id;
@@ -39,6 +40,9 @@ class User {
   final DateTime? dateOfBirth;
   final DateTime? anniversaryDate;
 
+  /// The customer's own code to share (`KV<id>`); a `/signup?ref=<code>` link carries it.
+  final String? referralCode;
+
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
       id: (json['_id'] ?? json['id'] ?? '').toString(),
@@ -51,6 +55,7 @@ class User {
       role: (json['role'] as String?) ?? 'customer',
       dateOfBirth: _parseDate(json['dateOfBirth']),
       anniversaryDate: _parseDate(json['anniversaryDate']),
+      referralCode: json['referralCode'] as String?,
     );
   }
 
@@ -65,6 +70,7 @@ class User {
         'role': role,
         if (dateOfBirth != null) 'dateOfBirth': dateOfBirth!.toIso8601String(),
         if (anniversaryDate != null) 'anniversaryDate': anniversaryDate!.toIso8601String(),
+        if (referralCode != null) 'referralCode': referralCode,
       };
 
   static DateTime? _parseDate(dynamic value) {

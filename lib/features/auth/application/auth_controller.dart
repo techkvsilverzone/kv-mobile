@@ -68,7 +68,11 @@ class AuthController extends StateNotifier<bool> {
     required String password,
     required String phone,
     bool stallEvent = false,
+    String referral = '',
   }) {
+    // One optional field: a referral code (KV<id>, also from a ?ref= link) or the referrer's mobile.
+    final ref = referral.trim();
+    final isCode = isReferralCode(ref);
     return _run(() async {
       final result = await _repo.signup(
         name: name.trim(),
@@ -76,6 +80,8 @@ class AuthController extends StateNotifier<bool> {
         password: password,
         phone: normalizePhone(phone),
         stallEvent: stallEvent,
+        referralCode: isCode ? ref.toUpperCase() : null,
+        referredByPhone: ref.isNotEmpty && !isCode ? normalizePhone(ref) : null,
       );
       await _session.setSession(user: result.user, token: result.token, justSignedUp: true);
       return AuthSubmission.success(promoCoupon: result.promoCoupon);

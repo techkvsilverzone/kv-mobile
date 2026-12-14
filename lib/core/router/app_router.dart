@@ -114,7 +114,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/signup',
         builder: (context, state) => SignupScreen(
             initialPhone: state.extra as String? ?? state.uri.queryParameters['phone'],
-            stallLink: state.uri.queryParameters['stall'] == '1'),
+            stallLink: state.uri.queryParameters['stall'] == '1',
+            referral: state.uri.queryParameters['ref']),
       ),
       _page('/forgot-password', (_) => const ForgotPasswordScreen()),
       _page('/verify-phone', (s) => PhoneVerificationScreen(codeAlreadySent: s.uri.queryParameters['sent'] == '1')),

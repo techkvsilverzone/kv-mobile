@@ -59,7 +59,7 @@ void main() {
     expect(repo.payloads, isEmpty);
   });
 
-  testWidgets('a valid submit sends the web payload, confirms and resets the form', (tester) async {
+  testWidgets('a valid submit sends the web payload with the mobile, confirms and resets the form', (tester) async {
     await pump(tester);
     await fillValid(tester);
     final subject = find.byType(DropdownButtonFormField<String>);
@@ -78,6 +78,7 @@ void main() {
         'email': 'vino@example.com',
         'subject': 'order',
         'message': 'Do you make custom kavasam?',
+        'phone': '9876543210',
       },
     ]);
     expect(find.text('Message sent'), findsOneWidget);

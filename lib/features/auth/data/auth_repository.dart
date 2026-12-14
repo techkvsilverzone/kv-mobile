@@ -21,6 +21,8 @@ class AuthRepository {
     required String password,
     required String phone,
     bool stallEvent = false,
+    String? referralCode,
+    String? referredByPhone,
   }) async {
     final data = await _api.post('/auth/signup', data: {
       'name': name,
@@ -28,6 +30,8 @@ class AuthRepository {
       'password': password,
       'phone': phone,
       if (stallEvent) 'stallEvent': true,
+      if (referralCode != null) 'referralCode': referralCode,
+      if (referredByPhone != null) 'referredByPhone': referredByPhone,
     });
     return AuthResult.fromJson((data as Map).cast<String, dynamic>());
   }

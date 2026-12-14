@@ -3,7 +3,6 @@ import 'package:url_launcher/url_launcher.dart';
 /// The store's contact links, as the web's tel:/mailto:/wa.me hrefs.
 const storePhoneUri = 'tel:+918825649680';
 const storeEmailUri = 'mailto:kvszchennai@gmail.com';
-const storeWhatsAppUri = 'https://wa.me/918825649680';
 
 /// tel: for a phone-looking value, mailto: for an email, else the value itself.
 String hrefFor(String value) {

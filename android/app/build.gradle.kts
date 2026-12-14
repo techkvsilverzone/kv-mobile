@@ -12,7 +12,7 @@ if (file("google-services.json").exists()) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-// Play upload key (the same one kv-play/ uses): android/key.properties, never committed.
+// Play upload key: android/key.properties + android/signing/upload-keystore.jks, never committed.
 val keyProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) f.inputStream().use { load(it) }
