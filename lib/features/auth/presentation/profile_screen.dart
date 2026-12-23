@@ -35,7 +35,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     super.initState();
     final user = ref.read(currentUserProvider);
     _nameCtrl = TextEditingController(text: user?.name ?? '');
-    _emailCtrl = TextEditingController(text: user?.email ?? '');
+    _emailCtrl = TextEditingController(text: isPlaceholderEmail(user?.email) ? '' : user?.email ?? '');
     _phoneCtrl = TextEditingController(text: user?.phone ?? '');
     _dateOfBirth = user?.dateOfBirth;
     _anniversary = user?.anniversaryDate;
@@ -65,9 +65,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     setState(() => _error = null);
 
     final phone = _phoneCtrl.text.trim();
+    // A shop-added customer without an email keeps the stand-in address until they type one.
+    final user = ref.read(currentUserProvider);
+    final typedEmail = _emailCtrl.text.trim();
+    final email = typedEmail.isEmpty && isPlaceholderEmail(user?.email) ? user!.email : typedEmail;
     final result = await ref.read(authControllerProvider.notifier).updateProfile({
       'name': _nameCtrl.text.trim(),
-      'email': _emailCtrl.text.trim(),
+      'email': email,
       // Send the normalized 10-digit form: the address endpoints reject
       // anything else, so storing a `+91`-prefixed value here would be
       // inconsistent with the rest of the account.
@@ -159,7 +163,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   keyboardType: TextInputType.emailAddress,
                   textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(labelText: 'Email address', prefixIcon: Icon(Icons.mail_outline_rounded)),
-                  validator: validateEmail,
+                  validator: (v) => (v ?? '').trim().isEmpty && isPlaceholderEmail(ref.read(currentUserProvider)?.email)
+                      ? null
+                      : validateEmail(v),
                 ),
                 const SizedBox(height: 14),
                 TextFormField(

@@ -113,3 +113,6 @@ String? validateOtpCode(String? value) {
   if (v.length != 6) return 'Enter the 6-digit code';
   return null;
 }
+
+/// Customers the shop added without an email carry `<mobile>@no-email.invalid` (kv-api utils/email.ts).
+bool isPlaceholderEmail(String? email) => (email ?? '').toLowerCase().endsWith('@no-email.invalid');
