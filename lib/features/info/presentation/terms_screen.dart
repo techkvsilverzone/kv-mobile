@@ -26,8 +26,7 @@ class TermsScreen extends StatelessWidget {
               'Rupees (INR) and include applicable GST (currently 3% on silver jewelry). Prices are '
               'subject to change without prior notice.'),
           LegalText('Product images are representative. Slight variations in color, finish, or texture '
-              'may exist due to photography lighting and screen calibration. All silver products '
-              'are BIS Hallmarked (Silver unless stated otherwise).'),
+              'may exist due to photography lighting and screen calibration.'),
           LegalText('Weight mentioned is gross weight. Net metal weight may differ based on making '
               'charges and ornament design. Actual weights are verified at dispatch and are '
               'accurate within ±2% tolerance.'),
@@ -82,7 +81,7 @@ class TermsScreen extends StatelessWidget {
           LegalText('These terms are governed by the laws of India. Any disputes arising shall be subject '
               'to the exclusive jurisdiction of the courts in Chennai, Tamil Nadu.'),
           LegalText('We encourage resolution through our customer support team before initiating any '
-              'formal proceedings. Reach us at kvszchennai@gmail.com or (+91) 88256 49680.'),
+              'formal proceedings. Reach us at kvszchennai@gmail.com, (+91) 88256 49680 or (+91) 90922 24666.'),
         ]),
         const LegalSection(title: '10. Amendments', children: [
           LegalText('KV Silver Zone reserves the right to update these Terms & Conditions at any time. '
@@ -93,7 +92,7 @@ class TermsScreen extends StatelessWidget {
           const Text('Contact Us', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           const LegalText('KV Silver Zone, 14 Rajaram St, Ambattur, Chennai 600053'),
-          const LegalLinkLine(links: ['kvszchennai@gmail.com', '(+91) 88256 49680']),
+          const LegalLinkLine(links: ['kvszchennai@gmail.com', '(+91) 88256 49680', '(+91) 90922 24666']),
         ]),
       ],
     );

@@ -56,7 +56,7 @@ const _banners = [
   (
     'assets/images/home_banner2.jpg',
     'Crafted to be treasured',
-    'BIS hallmarked · priced live daily',
+    'Weight verified · priced live daily',
     '/shop'
   ),
   (
@@ -689,7 +689,7 @@ class _TrustStrip extends StatelessWidget {
       decoration: BoxDecoration(
           color: const Color(0xFFEEF0F3), borderRadius: Kv.cardRadius),
       child: Row(children: [
-        item(Icons.verified_outlined, 'BIS hallmarked', 'Purity assured'),
+        item(Icons.verified_outlined, 'Weight verified', 'Every piece weighed'),
         item(Icons.local_shipping_outlined, 'Insured shipping', 'Across India'),
         item(Icons.currency_exchange_rounded, 'Easy buyback', 'At live rates'),
       ]),

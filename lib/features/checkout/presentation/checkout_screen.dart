@@ -11,6 +11,8 @@ import '../../../core/config/env.dart';
 import '../../../core/format/currency.dart';
 import '../../../core/pricing/pricing.dart';
 import '../../../core/validation/validators.dart';
+import '../../../core/validation/buyer_tax_id.dart';
+import '../../wallet/data/wallet_repository.dart';
 import '../../auth/application/address_controller.dart';
 import '../../auth/data/models/address.dart';
 import '../../cart/application/cart_controller.dart';
@@ -64,6 +66,25 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String? _error;
   bool _busy = false;
 
+  // KV wallet and the buyer's PAN / GSTIN (required above ₹50,000), as the web checkout.
+  bool _useWallet = true;
+  bool _walletUsed = false;
+  bool _buyerCompany = false;
+  final _pan = TextEditingController();
+  final _gstin = TextEditingController();
+  final _company = TextEditingController();
+  Map<String, String> _buyerErrors = const {};
+  double _estimateTotal = 0;
+
+  Map<String, dynamic>? get _buyerPayload {
+    if (_buyerCompany) {
+      final g = cleanTaxId(_gstin.text);
+      return g.isEmpty ? null : {'type': 'COMPANY', 'gstin': g, if (_company.text.trim().isNotEmpty) 'company': _company.text.trim()};
+    }
+    final p = cleanTaxId(_pan.text);
+    return p.isEmpty ? null : {'type': 'INDIVIDUAL', 'pan': p};
+  }
+
   /// Held between create-order and the Razorpay callback so verify can resend
   /// the exact same lines and address the server priced.
   RazorpayOrderDraft? _draft;
@@ -92,7 +113,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   void dispose() {
     _razorpay?.clear();
-    for (final c in _ctrl.values) {
+    for (final c in [..._ctrl.values, _pan, _gstin, _company]) {
       c.dispose();
     }
     super.dispose();
@@ -209,6 +230,20 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     if (items.isEmpty) return;
     final address = _formAddress;
 
+    final buyerErrors = buyerTaxIdErrors(
+      company: _buyerCompany,
+      pan: _pan.text,
+      gstin: _gstin.text,
+      companyName: _company.text,
+      required: _estimateTotal > buyerIdThreshold,
+    );
+    setState(() => _buyerErrors = buyerErrors);
+    if (buyerErrors.isNotEmpty) {
+      showKvToast(context, 'PAN or GSTIN needed', message: buyerErrors.values.first, error: true);
+      return;
+    }
+    final walletBalance = ref.read(myWalletProvider).valueOrNull?.balance ?? 0;
+
     setState(() {
       _busy = true;
       _error = null;
@@ -219,9 +254,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             items: items,
             address: address,
             couponCode: _appliedCode,
+            useWallet: _useWallet && walletBalance > 0,
+            buyer: _buyerPayload,
           );
       if (!mounted) return;
       _draft = draft;
+      _walletUsed = draft.breakdown.walletAmount > 0;
       _paidAddress = address;
 
       final localEstimate = ref.read(cartSubtotalProvider);
@@ -335,9 +373,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             items: items,
             address: address,
             couponCode: _appliedCode,
+            useWallet: _walletUsed,
+            buyer: _buyerPayload,
           );
       if (!mounted) return;
 
+      ref.invalidate(myWalletProvider);
       _persistAddress(address);
       showKvToast(context, 'Payment successful', message: 'Your order has been placed.');
       await ref.read(cartProvider.notifier).clear();
@@ -471,6 +512,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           hasDestination ? deliveryConfig.chargeFor(city: _v('city'), state: _v('state')) : 0,
     ));
     final estimate = summary.total;
+    _estimateTotal = estimate;
+    final walletBalance = ref.watch(myWalletProvider).valueOrNull?.balance ?? 0;
+    // Display estimate only; the server applies the wallet and leaves at least ₹1 for Razorpay.
+    final double walletEstimate =
+        _useWallet && walletBalance > 0 ? (walletBalance < estimate - 1 ? walletBalance : (estimate - 1 < 0 ? 0 : estimate - 1)) : 0;
+    final needsBuyerId = estimate > buyerIdThreshold;
     final showForm = saved.isEmpty || _editing;
     final selected = saved.where((a) => a.id == _selectedId).firstOrNull;
     final count = items.fold<int>(0, (n, e) => n + e.quantity);
@@ -628,6 +675,69 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               ),
             ),
           ),
+          if (walletBalance > 0) ...[
+            KvCard(
+              padding: EdgeInsets.zero,
+              child: CheckboxListTile(
+                value: _useWallet,
+                onChanged: _busy ? null : (v) => setState(() => _useWallet = v == true),
+                title: const Text('Use my KV wallet balance'),
+                subtitle: Text(walletEstimate > 0
+                    ? '${formatInr(walletBalance)} available · ${formatInr(walletEstimate)} off this order'
+                    : '${formatInr(walletBalance)} available'),
+                controlAffinity: ListTileControlAffinity.leading,
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (needsBuyerId || _pan.text.isNotEmpty || _gstin.text.isNotEmpty)
+            section(
+              'PAN / GSTIN',
+              KvCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text('Bills above ${formatInr(buyerIdThreshold)} need the buyer’s PAN, or the GSTIN for a company.',
+                      style: const TextStyle(fontSize: 13, color: Kv.muted)),
+                  const SizedBox(height: 10),
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Individual')),
+                      ButtonSegment(value: true, label: Text('Company')),
+                    ],
+                    selected: {_buyerCompany},
+                    onSelectionChanged: (v) => setState(() {
+                      _buyerCompany = v.first;
+                      _buyerErrors = const {};
+                    }),
+                  ),
+                  const SizedBox(height: 12),
+                  if (!_buyerCompany)
+                    TextField(
+                      controller: _pan,
+                      textCapitalization: TextCapitalization.characters,
+                      maxLength: 12,
+                      decoration: InputDecoration(labelText: 'PAN', hintText: 'ABCDE1234F', errorText: _buyerErrors['pan'], counterText: ''),
+                      onChanged: (_) => setState(() => _buyerErrors = const {}),
+                    )
+                  else ...[
+                    TextField(
+                      controller: _company,
+                      textCapitalization: TextCapitalization.words,
+                      maxLength: 200,
+                      decoration: InputDecoration(labelText: 'Company name', errorText: _buyerErrors['company'], counterText: ''),
+                      onChanged: (_) => setState(() => _buyerErrors = const {}),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _gstin,
+                      textCapitalization: TextCapitalization.characters,
+                      maxLength: 17,
+                      decoration: InputDecoration(labelText: 'GSTIN', hintText: '33ABCDE1234F1Z5', errorText: _buyerErrors['gstin'], counterText: ''),
+                      onChanged: (_) => setState(() => _buyerErrors = const {}),
+                    ),
+                  ],
+                ]),
+              ),
+            ),
           const KvCard(
             padding: EdgeInsets.all(14),
             child: Row(children: [
@@ -648,7 +758,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
           child: _busy
               ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
-              : Text('Pay ${formatInr(estimate)}'),
+              : Text('Pay ${formatInr(estimate - walletEstimate)}'),
         ),
       ),
     );
@@ -820,6 +930,22 @@ class _ConfirmSheet extends StatelessWidget {
             const SizedBox(height: 12),
           ],
           KvCard(child: BreakdownTable(breakdown: breakdown)),
+          if (breakdown.walletAmount > 0) ...[
+            const SizedBox(height: 10),
+            KvCard(
+              child: Column(children: [
+                Row(children: [
+                  const Expanded(child: Text('From your KV wallet', style: TextStyle(color: Kv.success))),
+                  Text('−${formatInr(breakdown.walletAmount)}', style: const TextStyle(color: Kv.success)),
+                ]),
+                const SizedBox(height: 6),
+                Row(children: [
+                  const Expanded(child: Text('To pay now', style: TextStyle(fontWeight: FontWeight.w700))),
+                  Text(formatInr(amount), style: const TextStyle(fontWeight: FontWeight.w700)),
+                ]),
+              ]),
+            ),
+          ],
           const SizedBox(height: 20),
           FilledButton.icon(
             onPressed: () => Navigator.pop(context, true),

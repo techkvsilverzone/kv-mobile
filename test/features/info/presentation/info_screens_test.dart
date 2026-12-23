@@ -29,14 +29,14 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const MaterialApp(home: FaqScreen()));
-    expect(find.text('What is BIS Hallmarking?'), findsOneWidget);
+    expect(find.text('What does Silver mean?'), findsOneWidget);
     expect(find.text('Can I withdraw before the scheme matures?'), findsNothing);
 
     final chip = find.widgetWithText(ChoiceChip, 'Savings Scheme');
     await tester.ensureVisible(chip);
     await tester.tap(chip);
     await tester.pumpAndSettle();
-    expect(find.text('What is BIS Hallmarking?'), findsNothing);
+    expect(find.text('What does Silver mean?'), findsNothing);
 
     final question = find.text('Can I withdraw before the scheme matures?');
     await tester.ensureVisible(question);

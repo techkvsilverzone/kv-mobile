@@ -68,7 +68,7 @@ class PassbookView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BillPaper(config: config, title: 'Passbook', children: [
+    return BillPaper(config: config, title: 'Passbook', computerGenerated: 'statement', children: [
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Text(
@@ -292,7 +292,7 @@ class PassbookView extends StatelessWidget {
           ('${i + 1}', flex[0], TextAlign.center),
           (_date(p.paidAt), flex[1], TextAlign.center),
           (passbookMoney(p.amount), flex[2], TextAlign.right),
-          (p.method == 'CASH' ? 'Cash' : 'Online', flex[3], TextAlign.center),
+          (paymentModeLabel(p.method), flex[3], TextAlign.center),
         ]),
       _totalPaid('₹${passbookMoney(scheme.totalPaid)}'),
       if (showHamper)

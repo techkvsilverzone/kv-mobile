@@ -91,7 +91,7 @@ class CartScreen extends ConsumerWidget {
           const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             Icon(Icons.verified_user_outlined, size: 16, color: Kv.subtle),
             SizedBox(width: 6),
-            Text('Insured shipping · BIS hallmarked silver', style: TextStyle(fontSize: 12, color: Kv.subtle)),
+            Text('Insured shipping · weight-verified silver', style: TextStyle(fontSize: 12, color: Kv.subtle)),
           ]),
         ],
       ),

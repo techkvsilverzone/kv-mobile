@@ -19,6 +19,7 @@ class CheckoutBreakdown {
     required this.grandTotal,
     this.couponCode,
     this.deliveryZone,
+    this.walletAmount = 0,
   });
 
   final double subtotal;
@@ -36,6 +37,9 @@ class CheckoutBreakdown {
   final String? couponCode;
   final String? deliveryZone;
 
+  /// KV wallet money applied; Razorpay charges grandTotal − walletAmount (`amountPayable`).
+  final double walletAmount;
+
   factory CheckoutBreakdown.fromJson(Map<String, dynamic> json) => CheckoutBreakdown(
         subtotal: _d(json['subtotal']),
         taxableSubtotal: _d(json['taxableSubtotal']),
@@ -47,6 +51,7 @@ class CheckoutBreakdown {
         grandTotal: _d(json['grandTotal']),
         couponCode: json['couponCode'] as String?,
         deliveryZone: json['deliveryZone'] as String?,
+        walletAmount: _d(json['walletAmount']),
       );
 
   static double _d(dynamic v) => v is num ? v.toDouble() : 0;

@@ -47,7 +47,7 @@ void main() {
     // The server's grand total, not a client recomputation.
     expect(find.text('Total paid'), findsOneWidget);
     expect(find.text('₹2,210'), findsOneWidget);
-    expect(find.text('Hallmarking & packing'), findsOneWidget);
+    expect(find.text('Quality check'), findsOneWidget);
     expect(find.text('Resend email'), findsOneWidget);
     expect(find.text('View order'), findsOneWidget);
     expect(find.text('Download invoice'), findsOneWidget);

@@ -85,7 +85,7 @@ void main() {
   testWidgets('about 3', (t) => screenshot(t, 'acc_about_3', const AboutScreen(), scroll: 1400));
   testWidgets('about 4', (t) => screenshot(t, 'acc_about_4', const AboutScreen(), scroll: 2400));
   testWidgets('faq', (t) => screenshot(t, 'acc_faq', const FaqScreen(), before: (t) async {
-        await t.tap(find.text('What is BIS Hallmarking?'));
+        await t.tap(find.text('What does Silver mean?'));
         await t.pump(const Duration(seconds: 1));
       }));
   testWidgets('faq bottom', (t) => screenshot(t, 'acc_faq_bottom', const FaqScreen(), scroll: 600));

@@ -25,7 +25,7 @@ class AboutScreen extends StatelessWidget {
   ];
 
   static const _values = [
-    (Icons.workspace_premium_outlined, 'Quality Assurance', 'Every piece is BIS hallmarked and certified for purity'),
+    (Icons.workspace_premium_outlined, 'Quality Assurance', 'Every piece is checked for purity and weight'),
     (Icons.people_outline, 'Customer First', 'Dedicated to providing exceptional service and support'),
     (Icons.history, 'Heritage Craftsmanship', 'Traditional techniques passed down through generations'),
     (Icons.track_changes, 'Fair Pricing', 'Transparent pricing with no hidden charges'),

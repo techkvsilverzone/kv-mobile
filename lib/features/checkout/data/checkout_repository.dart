@@ -57,10 +57,14 @@ class CheckoutRepository {
     required List<CartItem> items,
     required Address address,
     String? couponCode,
+    bool useWallet = false,
+    Map<String, dynamic>? buyer,
   }) async {
     final data = await _api.post('/payments/create-order', data: {
       'items': items.map((e) => e.toOrderLine()).toList(),
       if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
+      if (useWallet) 'useWallet': true,
+      if (buyer != null) 'buyer': buyer,
       'pincode': address.pincode,
       'shippingAddress': _addressPayload(address),
     });
@@ -78,6 +82,8 @@ class CheckoutRepository {
     required List<CartItem> items,
     required Address address,
     String? couponCode,
+    bool useWallet = false,
+    Map<String, dynamic>? buyer,
   }) async {
     try {
       final data = await _api.post('/payments/verify', data: {
@@ -89,6 +95,8 @@ class CheckoutRepository {
           'shippingAddress': _addressPayload(address),
           'paymentMethod': 'razorpay',
           if (couponCode != null && couponCode.isNotEmpty) 'couponCode': couponCode,
+          if (useWallet) 'useWallet': true,
+          if (buyer != null) 'buyer': buyer,
         },
       });
 

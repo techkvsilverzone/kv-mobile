@@ -80,8 +80,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
       if (mounted) setState(() => _requestingOtp = false);
     }
     if (!mounted) return;
-    final otp = await showEnrollOtpSheet(context, channel: channel);
-    if (otp == null || !mounted) return;
+    final confirmed = await showEnrollOtpSheet(context, channel: channel);
+    if (confirmed == null || !mounted) return;
 
     setState(() => _enrolling = true);
     try {
@@ -91,7 +91,8 @@ class _PlanDetailScreenState extends ConsumerState<PlanDetailScreen> {
             // FLEXIBLE plans have no chosen amount; the server stores the plan minimum.
             monthlyAmount: plan.isFlexible ? (plan.minPaymentAmount ?? 0) : _amount!,
             startDate: DateFormat('yyyy-MM-dd').format(DateTime(today.year, today.month, today.day)),
-            otp: otp,
+            otp: confirmed.otp,
+            holderName: confirmed.holderName,
           );
       if (!mounted) return;
       showKvToast(context, 'You’re enrolled',

@@ -86,6 +86,8 @@ class FakeCheckoutRepo implements CheckoutRepository {
     required List<CartItem> items,
     required Address address,
     String? couponCode,
+    bool useWallet = false,
+    Map<String, dynamic>? buyer,
   }) async =>
       RazorpayOrderDraft.fromJson({
         'id': 'order_X', 'amount': 615580, 'currency': 'INR',
@@ -102,6 +104,8 @@ class FakeCheckoutRepo implements CheckoutRepository {
     required List<CartItem> items,
     required Address address,
     String? couponCode,
+    bool useWallet = false,
+    Map<String, dynamic>? buyer,
   }) async =>
       'o1';
 }

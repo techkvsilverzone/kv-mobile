@@ -76,7 +76,7 @@ class _PassbookScreenState extends ConsumerState<PassbookScreen> {
     }
 
     String? orElse(String? v, String? fallback) => (v ?? '').isNotEmpty ? v : fallback;
-    final customerName = orElse(scheme?.owner.name, isOwner ? user.name : null);
+    final customerName = orElse(scheme?.holderName, orElse(scheme?.owner.name, isOwner ? user.name : null));
     final customerPhone = orElse(scheme?.owner.phone, isOwner ? user.phone : null);
 
     final Widget body;

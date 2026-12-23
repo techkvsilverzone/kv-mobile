@@ -9,7 +9,7 @@ Product sampleProduct(int i, {String? name, double price = 1250, bool sale = fal
     Product.fromJson({
       '_id': 'p$i',
       'name': name ?? ['Peacock Anklet Pair', 'Lakshmi Silver Coin 10g', 'Kuthu Vilakku Lamp', 'Kids Bangle Set', 'Temple Jhumka Earrings', 'Ganesha Idol'][i % 6],
-      'description': 'Handcrafted 925 sterling silver with an oxidised temple finish. BIS hallmarked.',
+      'description': 'Handcrafted 925 sterling silver with an oxidised temple finish.',
       'material': ['Anklets', 'Coins', 'Puja Items', 'Bangles', 'Earrings', 'Idols'][i % 6],
       'price': price + i * 310,
       'listedPrice': price + i * 310,

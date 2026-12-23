@@ -80,7 +80,7 @@ class OffersScreen extends ConsumerWidget {
                 for (final (icon, label) in const [
                   (Icons.schedule_rounded, 'Limited period'),
                   (Icons.sell_outlined, 'Real discounts'),
-                  (Icons.verified_outlined, 'BIS hallmarked'),
+                  (Icons.verified_outlined, 'Weight verified'),
                 ])
                   Expanded(
                     child: Column(children: [

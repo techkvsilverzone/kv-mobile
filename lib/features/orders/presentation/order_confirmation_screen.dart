@@ -18,7 +18,7 @@ class OrderConfirmationScreen extends ConsumerWidget {
   final String orderId;
 
   static const _steps = [
-    (Icons.verified_outlined, 'Hallmarking & packing', 'Purity checked, BIS hallmarked and packed in our gift box.'),
+    (Icons.verified_outlined, 'Quality check', 'We check the purity and weight of your pieces before they leave the shop.'),
     (Icons.local_shipping_outlined, 'Insured dispatch', 'Shipped fully insured within 24–48 hours.'),
     (Icons.home_outlined, 'Delivered to you', 'In 5–7 business days. Tracking comes by SMS and email.'),
   ];
@@ -96,19 +96,6 @@ class OrderConfirmationScreen extends ConsumerWidget {
                   ),
                 ]),
               ],
-            ]),
-          ),
-          const SizedBox(height: 12),
-          const KvCard(
-            color: Kv.goldSoft,
-            padding: EdgeInsets.all(14),
-            child: Row(children: [
-              Icon(Icons.workspace_premium_outlined, color: Kv.gold),
-              SizedBox(width: 12),
-              Expanded(
-                child: Text('Your parcel includes a BIS hallmark certificate and a KV authenticity card.',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF6B5320))),
-              ),
             ]),
           ),
           const SizedBox(height: 8),

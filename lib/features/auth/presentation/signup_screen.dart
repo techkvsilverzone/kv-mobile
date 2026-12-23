@@ -7,6 +7,8 @@ import '../../../core/api/api_client.dart';
 import '../../../core/ui/kv_ui.dart';
 import '../../../core/validation/validators.dart';
 import '../application/auth_controller.dart';
+import '../../../core/format/currency.dart';
+import '../../wallet/data/wallet_repository.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/code_field.dart' show buttonSpinner;
 
@@ -111,6 +113,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     final stall = widget.stallLink && (ref.watch(stallActiveProvider).valueOrNull ?? false);
     const link = TextStyle(color: Kv.blue, fontWeight: FontWeight.w600);
     const gap = SizedBox(height: 14);
+    final rewards = ref.watch(rewardConfigProvider).valueOrNull;
 
     return AuthScaffold(
       showBack: true,
@@ -207,6 +210,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             validator: (v) => validateConfirmPassword(v, _passwordCtrl.text),
           ),
           gap,
+          if (rewards != null && rewards.joiningBonusEnabled && rewards.joiningBonusAmount > 0) ...[
+            KvCard(
+              color: Kv.goldSoft,
+              padding: const EdgeInsets.all(12),
+              child: Text('Sign up and get ${formatInr(rewards.joiningBonusAmount)} in your KV wallet to spend on your online orders.',
+                  style: const TextStyle(fontSize: 13)),
+            ),
+            gap,
+          ],
           TextFormField(
             controller: _referralCtrl,
             enabled: !busy,

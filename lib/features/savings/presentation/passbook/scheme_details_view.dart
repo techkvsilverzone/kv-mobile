@@ -236,8 +236,8 @@ class _SchemeDetailsViewState extends State<SchemeDetailsView> {
     final isBonus = inst.monthNumber == null;
     final mode = isBonus
         ? 'Credited by KV Silver Zone'
-        : p.method == 'CASH'
-            ? 'Paid in store'
+        : p.paidAtShop
+            ? 'Paid at the shop (${paymentModeLabel(p.method)})'
             : 'Paid online';
     final rate = isBonus ? p.devidentMaterialRate : p.materialRate;
     return _Row(
@@ -404,17 +404,23 @@ class PaymentReceipt extends StatelessWidget {
         : flexible
             ? 'Payment ${inst.monthNumber}'
             : 'Month ${inst.monthNumber} of ${summary.totalMonths}';
-    return BillPaper(config: config, title: 'Payment Receipt', children: [
+    return BillPaper(
+        config: config,
+        title: 'Payment Receipt',
+        // Shop collections are receipts made by hand and keep the signature.
+        computerGenerated: !bonus && p.paidAtShop ? null : 'receipt',
+        children: [
       BillMeta([
         ('Receipt No', p.id ?? '—'),
-        ('Payment mode', bonus ? 'Bonus credit' : (p.method == 'CASH' ? 'Cash (in store)' : 'Online')),
+        ('Payment mode', bonus ? 'Bonus credit' : (p.paidAtShop ? '${paymentModeLabel(p.method)} (at the shop)' : 'Online')),
         if ((p.razorpayPaymentId ?? '').isNotEmpty) ('Transaction ID', p.razorpayPaymentId!),
+        if ((p.reference ?? '').isNotEmpty) ('Reference', p.reference!),
       ], [
         ('Date', _date(p.paidAt)),
       ]),
       const SizedBox(height: 12),
       BillBox(title: 'RECEIVED FROM', lines: [
-        userName ?? '—',
+        scheme.holderName ?? userName ?? '—',
         if ((userPhone ?? '').isNotEmpty) 'Ph: +91 $userPhone',
         'Passbook: ${scheme.passbookNumber ?? '—'}',
       ]),

@@ -5,9 +5,10 @@ import '../../../../core/widgets/links.dart';
 const storeAddress = '14, Rajaram St, Gnanamoorthy Nagar Extension, Town Planning Colony, Ambattur, '
     'Chennai, Tamil Nadu 600053';
 const storePhone = '(+91) 88256 49680';
+const storePhone2 = '(+91) 90922 24666';
 const storeEmail = 'kvszchennai@gmail.com';
 
-/// Call / Email as equal tiles (WhatsApp live chat removed at the owner's request, 2026-12-14).
+/// Call / WhatsApp / Email as equal tiles (WhatsApp back at the owner's request, 2026-12-23).
 class StoreActions extends StatelessWidget {
   const StoreActions({super.key});
 
@@ -33,6 +34,8 @@ class StoreActions extends StatelessWidget {
         );
     return Row(children: [
       tile(Icons.call_outlined, 'Call', '10 AM – 8 PM', Kv.blueSoft, Kv.blue, storePhoneUri),
+      const SizedBox(width: 10),
+      tile(Icons.chat_outlined, 'WhatsApp', 'Chat with us', const Color(0xFFE7F7EE), const Color(0xFF1F8A4C), storeWhatsAppUri),
       const SizedBox(width: 10),
       tile(Icons.mail_outline_rounded, 'Email', 'Within 24 h', Kv.goldSoft, Kv.gold, storeEmailUri),
     ]);
@@ -75,6 +78,8 @@ class StoreCard extends StatelessWidget {
         row(Icons.location_on_outlined, 'Address', storeAddress),
         row(Icons.schedule_rounded, 'Hours', 'Mon – Sat: 10:00 AM – 8:00 PM\nSunday: Closed'),
         row(Icons.call_outlined, 'Phone', storePhone, uri: storePhoneUri),
+        row(Icons.call_outlined, 'Phone (second line)', storePhone2, uri: storePhone2Uri),
+        row(Icons.chat_outlined, 'WhatsApp', storePhone, uri: storeWhatsAppUri),
         row(Icons.mail_outline_rounded, 'Email', storeEmail, uri: storeEmailUri),
       ]),
     );

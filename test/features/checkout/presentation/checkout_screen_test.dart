@@ -38,7 +38,7 @@ class _Checkout implements CheckoutRepository {
   Future<DeliveryConfig> fetchDeliveryConfig() async => DeliveryConfig.fallback;
   @override
   Future<RazorpayOrderDraft> createRazorpayOrder(
-      {required List<CartItem> items, required Address address, String? couponCode}) async {
+      {required List<CartItem> items, required Address address, String? couponCode, bool useWallet = false, Map<String, dynamic>? buyer}) async {
     pricedAddress = address;
     return RazorpayOrderDraft.fromJson({
       'id': 'order_1', 'amount': 123400, 'currency': 'INR',
@@ -53,7 +53,9 @@ class _Checkout implements CheckoutRepository {
           required String razorpaySignature,
           required List<CartItem> items,
           required Address address,
-          String? couponCode}) async =>
+          String? couponCode,
+          bool useWallet = false,
+          Map<String, dynamic>? buyer}) async =>
       'o1';
 }
 

@@ -231,7 +231,7 @@ class _StatusTimeline extends StatelessWidget {
 
   static const _steps = [
     (OrderStatus.pending, 'We’ve received your order'),
-    (OrderStatus.processing, 'Hallmarking and packing'),
+    (OrderStatus.processing, 'Quality check'),
     (OrderStatus.shipped, 'Insured and on its way'),
     (OrderStatus.delivered, 'Delivered to you'),
   ];

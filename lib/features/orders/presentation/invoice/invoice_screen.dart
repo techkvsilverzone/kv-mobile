@@ -51,27 +51,47 @@ class _InvoiceScreenState extends ConsumerState<InvoiceScreen> {
             onAction: () => ref.invalidate(orderProvider(widget.orderId)),
           ),
         ),
-        data: (o) => ListView(
-          padding: const EdgeInsets.all(Kv.pad),
-          children: [
-            // The printable invoice stays black-on-white paper.
-            DecoratedBox(
-              decoration: BoxDecoration(
-                borderRadius: Kv.smallRadius,
-                border: Border.all(color: Kv.line),
-                boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 16, offset: Offset(0, 4))],
-              ),
-              child: ClipRRect(
-                borderRadius: Kv.smallRadius,
-                child: RepaintBoundary(
-                  key: _boundary,
-                  child: InvoiceView(
-                      order: o, config: config, customerName: user?.name, customerEmail: user?.email),
+        // The print copy is laid out at A4 content width (as the web's printA4), painted beneath the
+        // opaque page; printing the phone-width copy came out too tall for one sheet.
+        data: (o) => Stack(children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            width: a4ContentWidth,
+            child: ExcludeSemantics(
+              child: RepaintBoundary(
+                key: _boundary,
+                child: SizedBox(
+                  width: a4ContentWidth,
+                  child: InvoiceView(order: o, config: config, customerName: user?.name, customerEmail: user?.email),
                 ),
               ),
             ),
-          ],
-        ),
+          ),
+          Positioned.fill(
+            child: ColoredBox(
+              color: Kv.bg,
+              child: ListView(
+                padding: const EdgeInsets.all(Kv.pad),
+                children: [
+                  // The printable invoice stays black-on-white paper.
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: Kv.smallRadius,
+                      border: Border.all(color: Kv.line),
+                      boxShadow: const [BoxShadow(color: Color(0x0F000000), blurRadius: 16, offset: Offset(0, 4))],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: Kv.smallRadius,
+                      child:
+                          InvoiceView(order: o, config: config, customerName: user?.name, customerEmail: user?.email),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ]),
       ),
       bottomNavigationBar: o == null
           ? null

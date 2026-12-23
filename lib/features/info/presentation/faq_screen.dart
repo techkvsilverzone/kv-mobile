@@ -15,13 +15,6 @@ const _faqData = <(String, List<(String, String)>)>[
             'silver jewelry. All KV Silver Zone products meet this standard.'
       ),
       (
-        'What is BIS Hallmarking?',
-        'BIS (Bureau of Indian Standards) Hallmarking is the official Indian certification for '
-            'precious metals. A BIS hallmark guarantees the purity of the silver as declared. All '
-            'products sold by KV Silver Zone are BIS Hallmarked, ensuring you get exactly what you '
-            'pay for.'
-      ),
-      (
         'Do I receive a Certificate of Authenticity?',
         'Yes. Every purchase from KV Silver Zone comes with a Certificate of Authenticity, which '
             'includes the product details, weight, purity, and our verification seal. This document '

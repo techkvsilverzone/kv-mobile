@@ -99,6 +99,25 @@ class OrderAddress {
       );
 }
 
+/// Buyer's tax id on a bill: PAN for an individual, GSTIN (+ company name) for a company.
+class BuyerTaxId {
+  const BuyerTaxId({required this.isCompany, this.pan, this.gstin, this.company});
+
+  final bool isCompany;
+  final String? pan, gstin, company;
+
+  factory BuyerTaxId.fromJson(Map<String, dynamic> j) => BuyerTaxId(
+        isCompany: j['type'] == 'COMPANY',
+        pan: j['pan'] as String?,
+        gstin: j['gstin'] as String?,
+        company: j['company'] as String?,
+      );
+
+  Map<String, dynamic> toJson() => isCompany
+      ? {'type': 'COMPANY', 'gstin': gstin, if ((company ?? '').isNotEmpty) 'company': company}
+      : {'type': 'INDIVIDUAL', 'pan': pan};
+}
+
 class Order {
   const Order({
     required this.id,
@@ -121,6 +140,9 @@ class Order {
     this.giftMessage,
     this.saleLocation,
     this.soldByName,
+    this.isEstimate = false,
+    this.buyer,
+    this.walletAmount = 0,
   });
 
   final String id;
@@ -152,6 +174,15 @@ class Order {
   final bool isInStore;
   final String? saleLocation;
   final String? soldByName;
+
+  /// `billType == 'ESTIMATE'`: an in-store sale billed without GST (EST-… number, no tax invoice).
+  final bool isEstimate;
+
+  /// PAN / GSTIN the buyer gave (required above ₹50,000).
+  final BuyerTaxId? buyer;
+
+  /// Part of [grandTotal] paid from the KV wallet.
+  final double walletAmount;
 
   String get shortId => id.length <= 6 ? id : id.substring(id.length - 6);
 
@@ -191,6 +222,9 @@ class Order {
       isInStore: json['channel'] == 'OFFLINE',
       saleLocation: json['saleLocation'] as String?,
       soldByName: (json['soldBy'] is Map) ? (json['soldBy'] as Map)['name'] as String? : null,
+      isEstimate: json['billType'] == 'ESTIMATE',
+      buyer: json['buyer'] is Map ? BuyerTaxId.fromJson((json['buyer'] as Map).cast<String, dynamic>()) : null,
+      walletAmount: _d(json['walletAmount']),
     );
   }
 

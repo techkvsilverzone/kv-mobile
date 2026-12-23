@@ -6,6 +6,8 @@ import '../../../core/auth/auth_session.dart';
 import '../../../core/ui/kv_ui.dart';
 import '../../../core/validation/validators.dart';
 import '../application/auth_controller.dart';
+import '../../../core/format/currency.dart';
+import '../../wallet/data/wallet_repository.dart';
 import 'widgets/code_field.dart' show buttonSpinner;
 import 'widgets/form_error_banner.dart';
 
@@ -86,6 +88,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Widget build(BuildContext context) {
     final busy = ref.watch(authControllerProvider);
     final user = ref.watch(currentUserProvider);
+    final wallet = ref.watch(myWalletProvider).valueOrNull;
+    final rewards = ref.watch(rewardConfigProvider).valueOrNull;
 
     if (user == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -195,6 +199,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ]),
             ),
+            if (wallet != null && (wallet.balance > 0 || wallet.transactions.isNotEmpty)) ...[
+              const SizedBox(height: Kv.gap),
+              const _Caption('KV wallet'),
+              KvCard(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Text(formatInr(wallet.balance), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: Kv.blue)),
+                  const SizedBox(height: 2),
+                  const Text('Use it at checkout on online orders. It can’t be withdrawn as cash.',
+                      style: TextStyle(color: Kv.muted, fontSize: 12)),
+                  for (final t in wallet.transactions.take(10)) ...[
+                    const Divider(height: 20),
+                    Row(children: [
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(t.kindLabel, style: const TextStyle(fontWeight: FontWeight.w600)),
+                          Text(t.note, style: const TextStyle(color: Kv.muted, fontSize: 12)),
+                        ]),
+                      ),
+                      Text('${t.amount < 0 ? '−' : '+'}${formatInr(t.amount.abs())}',
+                          style: TextStyle(color: t.amount < 0 ? Kv.danger : Kv.success, fontWeight: FontWeight.w600)),
+                    ]),
+                  ],
+                ]),
+              ),
+            ],
             if (user.referralCode != null) ...[
               const SizedBox(height: Kv.gap),
               const _Caption('Refer a friend'),
@@ -205,8 +234,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       Text(user.referralCode!,
                           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700, letterSpacing: 1.5)),
                       const SizedBox(height: 2),
-                      const Text('Friends who sign up with your code or link are linked to you.',
-                          style: TextStyle(color: Kv.muted, fontSize: 12)),
+                      Text(
+                          rewards != null && rewards.referralEnabled && rewards.referralAmount > 0
+                              ? 'Friends who sign up with your code or link are linked to you. You get '
+                                  '${formatInr(rewards.referralAmount)} in your KV wallet when their first order or scheme payment is paid.'
+                              : 'Friends who sign up with your code or link are linked to you.',
+                          style: const TextStyle(color: Kv.muted, fontSize: 12)),
                     ]),
                   ),
                   TextButton.icon(

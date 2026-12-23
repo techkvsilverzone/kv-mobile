@@ -143,6 +143,7 @@ class SavingsPayment {
     this.method,
     this.razorpayPaymentId,
     this.dueMonthKey,
+    this.reference,
   });
 
   /// Receipt number shown to the customer.
@@ -158,8 +159,13 @@ class SavingsPayment {
   final double devidentMaterialRate;
   final double devidentMaterialWeight;
 
-  /// 'ONLINE' | 'CASH'.
+  /// 'ONLINE' | 'CASH' | 'UPI' | 'CARD' | 'BANK' (the last four recorded at the shop).
   final String? method;
+
+  /// UPI / transaction id or receipt-book number the shop noted.
+  final String? reference;
+
+  bool get paidAtShop => method != null && method != 'ONLINE';
   final String? razorpayPaymentId;
   final String? dueMonthKey;
 
@@ -176,8 +182,18 @@ class SavingsPayment {
         method: _s(j['method']),
         razorpayPaymentId: _s(j['razorpayPaymentId']),
         dueMonthKey: _s(j['dueMonthKey']),
+        reference: _s(j['reference']),
       );
 }
+
+/// kv-ui services/savings.ts PAYMENT_MODE_LABELS.
+String paymentModeLabel(String? method) => switch (method) {
+      'CASH' => 'Cash',
+      'UPI' => 'UPI',
+      'CARD' => 'Card',
+      'BANK' => 'Bank transfer',
+      _ => 'Online',
+    };
 
 class MaturityBenefits {
   const MaturityBenefits({
@@ -270,10 +286,14 @@ class SavingsEnrollment {
     this.maturityBenefits,
     this.cancellation,
     this.maturityDate,
+    this.holderName,
   });
 
   final String id;
   final SchemeOwner owner;
+
+  /// Whose scheme this is (one account can enrol family members); null on older schemes.
+  final String? holderName;
 
   /// Unset until the first payment is recorded.
   final String? passbookNumber;
@@ -328,6 +348,7 @@ class SavingsEnrollment {
           j['maturityBenefits'] is Map ? MaturityBenefits.fromJson(_m(j['maturityBenefits'])) : null,
       cancellation: j['cancellation'] is Map ? SavingsCancellation.fromJson(_m(j['cancellation'])) : null,
       maturityDate: _s(j['maturityDate']),
+      holderName: _s(j['holderName']),
     );
   }
 }

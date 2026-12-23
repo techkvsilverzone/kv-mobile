@@ -56,9 +56,14 @@ class InvoiceView extends StatelessWidget {
     final date = order.createdAt == null ? '' : DateFormat('dd MMM y').format(order.createdAt!.toLocal());
     String weight(double? g) => g == null || g <= 0 ? '' : ' (${g == g.roundToDouble() ? g.toStringAsFixed(0) : g} g)';
 
-    return BillPaper(config: config, title: 'Tax Invoice', children: [
+    final b = order.buyer;
+    return BillPaper(
+        config: config,
+        title: order.isEstimate ? 'Estimate' : 'Tax Invoice',
+        computerGenerated: order.isInStore ? null : 'invoice',
+        children: [
       BillMeta(
-        [('Invoice No', invoiceNumberOf(order)), ('Payment', invoicePaymentLabel(order.paymentMethod))],
+        [(order.isEstimate ? 'Estimate No' : 'Invoice No', invoiceNumberOf(order)), ('Payment', invoicePaymentLabel(order.paymentMethod))],
         [('Date', date)],
       ),
       const SizedBox(height: 12),
@@ -70,6 +75,11 @@ class InvoiceView extends StatelessWidget {
               if (a != null && a.phone.isNotEmpty) 'Ph: ${a.phone}',
               if (customerEmail != null) customerEmail!,
               if (order.isInStore && a != null) a.line1,
+              if (b != null && b.isCompany) ...[
+                if ((b.company ?? '').isNotEmpty) b.company!,
+                'GSTIN: ${b.gstin}',
+              ],
+              if (b != null && !b.isCompany && (b.pan ?? '').isNotEmpty) 'PAN: ${b.pan}',
             ]),
           ),
           const SizedBox(width: 10),
@@ -106,14 +116,24 @@ class InvoiceView extends StatelessWidget {
         ('Subtotal', _inr(t.subtotal)),
         if (t.discount > 0)
           ('Discount${order.couponCode == null ? '' : ' (${order.couponCode})'}', '−${_inr(t.discount)}'),
-        ('GST (${_pct(t.gstPercent)}%)', _inr(t.tax)),
+        if (!order.isEstimate) ('GST (${_pct(t.gstPercent)}%)', _inr(t.tax)),
         // So the rows add up to the total.
         if (order.deliveryFee > 0) ('Delivery', _inr(order.deliveryFee)),
         // Gift wrap is withdrawn; only older orders carry a fee.
         if (order.giftWrapFee > 0) ('Gift wrapping', _inr(order.giftWrapFee)),
         ('Total', _inr(t.total)),
+        if (order.walletAmount > 0) ...[
+          ('Paid from wallet', '−${_inr(order.walletAmount)}'),
+          ('Paid online', _inr(t.total - order.walletAmount)),
+        ],
       ]),
       BillAmountInWords(t.total),
+      if (order.isEstimate)
+        const Padding(
+          padding: EdgeInsets.only(top: 10),
+          child: Text('This is an estimate, not a tax invoice: no GST has been charged.',
+              style: TextStyle(fontSize: 11.5, color: billGrey)),
+        ),
     ]);
   }
 }

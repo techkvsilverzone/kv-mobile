@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kv_silver_mobile/core/theme/app_theme.dart';
+import 'package:kv_silver_mobile/features/wallet/data/wallet_repository.dart';
 
 bool _fontsLoaded = false;
 
@@ -55,7 +56,12 @@ Future<void> screenshot(
     GoRoute(path: '/:rest(.*)', builder: (_, s) => Scaffold(body: Center(child: Text('→ ${s.uri}')))),
   ]);
   await tester.pumpWidget(ProviderScope(
-    overrides: overrides,
+    // Wallet and rewards hit the API; screens render with rewards off and an empty wallet.
+    overrides: [
+      rewardConfigProvider.overrideWith((ref) async => const RewardConfig()),
+      myWalletProvider.overrideWith((ref) async => null),
+      ...overrides,
+    ],
     child: MediaQuery(
       data: const MediaQueryData(size: Size(393, 852), devicePixelRatio: 2, padding: EdgeInsets.only(top: 24, bottom: 16), disableAnimations: true),
       child: MaterialApp.router(theme: AppTheme.light, debugShowCheckedModeBanner: false, routerConfig: router),

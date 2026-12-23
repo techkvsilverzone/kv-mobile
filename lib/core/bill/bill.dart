@@ -17,7 +17,7 @@ class InvoiceConfig {
   static const defaultName = 'KV Silver Zone';
   static const defaultAddress =
       '14, Rajaram St, Gnanamoorthy Nagar Extn, Town Planning Colony, Ambattur, Chennai 600053';
-  static const defaultPhone = '(+91) 88256 49680';
+  static const defaultPhone = '(+91) 88256 49680, (+91) 90922 24666';
 
   final String companyName, gstin, companyAddress, companyPhone, companyEmail;
 
@@ -55,12 +55,18 @@ const billLine = Color(0xFFD1D5DB);
 /// White paper with the shop letterhead and [title] bar on top, the content, and the
 /// authorised-signatory / thank-you sign-off underneath. Always black on white: a document.
 class BillPaper extends StatelessWidget {
-  const BillPaper({super.key, required this.config, required this.title, required this.children, this.padding = 24});
+  const BillPaper(
+      {super.key, required this.config, required this.title, required this.children, this.padding = 24, this.computerGenerated});
 
   final InvoiceConfig config;
   final String title;
   final List<Widget> children;
   final double padding;
+
+  /// Automatic bills (online orders, online scheme payments, statements): print "This is a
+  /// computer generated [computerGenerated], no signature required." instead of the signatory
+  /// block (owner, 2026-12-23). Null for bills made by hand at the shop.
+  final String? computerGenerated;
 
   @override
   Widget build(BuildContext context) {
@@ -104,16 +110,20 @@ class BillPaper extends StatelessWidget {
           const SizedBox(height: 16),
           ...children,
           const SizedBox(height: 28),
-          Align(
-            alignment: Alignment.centerRight,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Text('For ${config.companyName}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 36),
-              Container(width: 160, height: 1, color: billGrey),
-              const SizedBox(height: 4),
-              const Text('Authorised Signatory', style: TextStyle(fontSize: 11.5, color: billGrey)),
-            ]),
-          ),
+          if (computerGenerated != null)
+            Text('This is a computer generated $computerGenerated, no signature required.',
+                textAlign: TextAlign.center, style: const TextStyle(fontSize: 11.5, color: billGrey))
+          else
+            Align(
+              alignment: Alignment.centerRight,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                Text('For ${config.companyName}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                const SizedBox(height: 36),
+                Container(width: 160, height: 1, color: billGrey),
+                const SizedBox(height: 4),
+                const Text('Authorised Signatory', style: TextStyle(fontSize: 11.5, color: billGrey)),
+              ]),
+            ),
           const SizedBox(height: 20),
           const Divider(color: billLine, height: 1),
           const SizedBox(height: 10),

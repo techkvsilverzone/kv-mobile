@@ -50,8 +50,10 @@ class SavingsRepository {
     required double monthlyAmount,
     required String startDate,
     required String otp,
+    required String holderName,
   }) async {
     final data = await _api.post('/savings/enroll', data: {
+      'holderName': holderName,
       'schemeType': schemeType,
       'monthlyAmount': monthlyAmount,
       'startDate': startDate,

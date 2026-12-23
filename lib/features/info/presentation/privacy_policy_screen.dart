@@ -109,7 +109,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
             const SizedBox(height: 4),
             const LegalLinkLine(label: 'Email: ', links: ['kvszchennai@gmail.com']),
             const SizedBox(height: 4),
-            const LegalLinkLine(label: 'Phone: ', links: ['(+91) 88256 49680']),
+            const LegalLinkLine(label: 'Phone: ', links: ['(+91) 88256 49680', '(+91) 90922 24666']),
           ]),
         ]),
       ],

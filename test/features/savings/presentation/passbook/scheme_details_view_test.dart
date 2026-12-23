@@ -80,7 +80,7 @@ void main() {
     expect(inCard(find.text('Month 2')), findsOneWidget);
     expect(inCard(find.text('₹240/g')), findsOneWidget);
     expect(inCard(find.text('4.167 g')), findsOneWidget);
-    expect(inCard(find.text('Paid in store')), findsOneWidget);
+    expect(inCard(find.text('Paid at the shop (Cash)')), findsOneWidget);
     expect(inCard(find.text('Receipt 102')), findsOneWidget);
     expect(inCard(find.byTooltip('Receipt for Month 2')), findsOneWidget);
   });

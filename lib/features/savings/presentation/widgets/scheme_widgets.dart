@@ -145,13 +145,16 @@ class _FlexAmountSheetState extends State<_FlexAmountSheet> {
   }
 }
 
-/// Bottom sheet for the enrolment confirmation code. Resolves to the trimmed code.
-Future<String?> showEnrollOtpSheet(BuildContext context, {required String channel}) =>
-    showKvSheet<String>(context, title: 'Confirm your enrolment', builder: (_) => OtpSheet(channel: channel));
+/// Bottom sheet for the enrolment: the scheme holder's name (one number may enrol schemes for
+/// several family members, owner 2026-12-23) and the confirmation code. Resolves to both, trimmed.
+Future<({String holderName, String otp})?> showEnrollOtpSheet(BuildContext context, {required String channel, String initialName = ''}) =>
+    showKvSheet<({String holderName, String otp})>(context,
+        title: 'Confirm your enrolment', builder: (_) => OtpSheet(channel: channel, initialName: initialName));
 
 class OtpSheet extends StatefulWidget {
-  const OtpSheet({super.key, required this.channel});
+  const OtpSheet({super.key, required this.channel, this.initialName = ''});
   final String channel;
+  final String initialName;
 
   @override
   State<OtpSheet> createState() => _OtpSheetState();
@@ -159,16 +162,21 @@ class OtpSheet extends StatefulWidget {
 
 class _OtpSheetState extends State<OtpSheet> {
   final _ctrl = TextEditingController();
+  late final _name = TextEditingController(text: widget.initialName);
 
   @override
   void dispose() {
     _ctrl.dispose();
+    _name.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final code = _ctrl.text.trim();
+    final name = _name.text.trim();
+    final ready = code.isNotEmpty && name.length >= 2;
+    void submit() => Navigator.pop(context, (holderName: name, otp: code));
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -184,18 +192,32 @@ class _OtpSheetState extends State<OtpSheet> {
         ]),
         const SizedBox(height: 16),
         TextField(
-          controller: _ctrl,
+          controller: _name,
           autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          maxLength: 200,
+          decoration: const InputDecoration(
+            labelText: 'Scheme holder name',
+            hintText: 'Who is this scheme for?',
+            helperText: 'Printed on the passbook, so each family member’s scheme is easy to tell apart.',
+            helperMaxLines: 2,
+            counterText: '',
+          ),
+          onChanged: (_) => setState(() {}),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _ctrl,
           keyboardType: TextInputType.number,
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w600, letterSpacing: 8),
           decoration: const InputDecoration(hintText: '••••••', labelText: 'Confirmation code'),
           onChanged: (_) => setState(() {}),
-          onSubmitted: (_) => code.isEmpty ? null : Navigator.pop(context, code),
+          onSubmitted: (_) => ready ? submit() : null,
         ),
         const SizedBox(height: 20),
         FilledButton(
-          onPressed: code.isEmpty ? null : () => Navigator.pop(context, code),
+          onPressed: ready ? submit : null,
           child: const Text('Confirm & enroll'),
         ),
       ]),
@@ -242,7 +264,9 @@ class SchemeCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.displayName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text(s.passbookNumber ?? 'Passbook after first payment',
+              Text(
+                  [if ((s.holderName ?? '').isNotEmpty) s.holderName!, s.passbookNumber ?? 'Passbook after first payment']
+                      .join(' · '),
                   style: const TextStyle(fontSize: 12.5, color: Kv.muted)),
             ]),
           ),

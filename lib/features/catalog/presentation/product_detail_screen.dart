@@ -398,7 +398,6 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         (
                           '',
                           [
-                            'All products are BIS Hallmarked for purity assurance',
                             'Certificate of authenticity included with every purchase',
                             'Weight verification guarantee',
                             'Buyback available at prevailing silver rates',
@@ -789,7 +788,7 @@ class _TrustRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(children: [
         for (final (icon, label) in const [
-          (Icons.verified_outlined, 'BIS hallmarked'),
+          (Icons.verified_outlined, 'Weight verified'),
           (Icons.local_shipping_outlined, 'Insured shipping'),
         ])
           Expanded(
